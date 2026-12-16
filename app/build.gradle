@@ -2,6 +2,9 @@ plugins {
     id 'com.android.application'
 }
 
+// Firma fissa: la chiave arriva da un segreto di GitHub, non sta nel repository.
+def keystore = System.getenv('KEYSTORE_FILE')
+
 android {
     namespace 'it.valori.batteria'
     compileSdk 34
@@ -10,7 +13,28 @@ android {
         applicationId 'it.valori.batteria'
         minSdk 29
         targetSdk 34
-        versionCode 3
-        versionName '1.2'
+        versionCode 4
+        versionName '1.3'
     }
+
+    buildFeatures {
+        aidl true
+        buildConfig true
+    }
+
+    signingConfigs {
+        debug {
+            if (keystore) {
+                storeFile file(keystore)
+                storePassword 'batteria'
+                keyAlias 'batteria'
+                keyPassword 'batteria'
+            }
+        }
+    }
+}
+
+dependencies {
+    implementation 'dev.rikka.shizuku:api:13.1.5'
+    implementation 'dev.rikka.shizuku:provider:13.1.5'
 }

@@ -1,23 +1,62 @@
 package it.valori.batteria;
 
 import android.app.Activity;
+import android.content.ComponentName;
 import android.content.Intent;
 import android.content.IntentFilter;
+import android.content.ServiceConnection;
+import android.content.pm.PackageManager;
 import android.os.BatteryManager;
 import android.os.Bundle;
+import android.os.IBinder;
 import android.os.PowerManager;
+import android.os.SystemClock;
 import android.webkit.WebView;
 
 import org.json.JSONException;
 import org.json.JSONObject;
 
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+
+import rikka.shizuku.Shizuku;
+
 /** Legge i valori della batteria ogni secondo e li passa alla schermata HTML. */
 public class MainActivity extends Activity implements Runnable {
     private WebView web;
 
+    // Shizuku è facoltativo: serve per i dati che Android non passa alle app.
+    private final ExecutorService worker = Executors.newSingleThreadExecutor();
+    private Shizuku.UserServiceArgs serviceArgs;
+    private volatile IBatteryService service;
+    private volatile String dump;
+    private boolean binding, asked;
+    private long lastRead;
+
+    private final ServiceConnection connection = new ServiceConnection() {
+        @Override
+        public void onServiceConnected(ComponentName name, IBinder binder) {
+            if (binder != null && binder.pingBinder()) {
+                service = IBatteryService.Stub.asInterface(binder);
+            }
+            binding = false;
+        }
+
+        @Override
+        public void onServiceDisconnected(ComponentName name) {
+            service = null;
+            binding = false;
+        }
+    };
+
     @Override
     protected void onCreate(Bundle state) {
         super.onCreate(state);
+        serviceArgs = new Shizuku.UserServiceArgs(
+                new ComponentName(getPackageName(), BatteryService.class.getName()))
+                .daemon(false)
+                .processNameSuffix("shizuku")
+                .version(BuildConfig.VERSION_CODE);
         web = new WebView(this);
         web.getSettings().setJavaScriptEnabled(true);
         web.setBackgroundColor(getColor(R.color.bg));
@@ -35,6 +74,57 @@ public class MainActivity extends Activity implements Runnable {
     protected void onPause() {
         web.removeCallbacks(this);
         super.onPause();
+    }
+
+    @Override
+    protected void onDestroy() {
+        try {
+            if (Shizuku.pingBinder()) Shizuku.unbindUserService(serviceArgs, connection, true);
+        } catch (RuntimeException ignored) {
+            // Shizuku si è fermato nel frattempo
+        }
+        worker.shutdown();
+        super.onDestroy();
+    }
+
+    /** Stato di Shizuku; chiede il permesso, collega il servizio e legge ogni 5 secondi. */
+    private String shizuku() {
+        try {
+            if (!Shizuku.pingBinder()) {
+                service = null;
+                binding = false;
+                return "off";
+            }
+            if (Shizuku.checkSelfPermission() != PackageManager.PERMISSION_GRANTED) {
+                if (!asked) {
+                    asked = true;
+                    Shizuku.requestPermission(1);
+                }
+                return "perm";
+            }
+            final IBatteryService s = service;
+            if (s == null) {
+                if (!binding) {
+                    binding = true;
+                    Shizuku.bindUserService(serviceArgs, connection);
+                }
+                return "wait";
+            }
+            long now = SystemClock.elapsedRealtime();
+            if (now - lastRead >= 5000) {
+                lastRead = now;
+                worker.execute(() -> {
+                    try {
+                        dump = s.readBattery();
+                    } catch (Exception e) {
+                        service = null;
+                    }
+                });
+            }
+            return "ok";
+        } catch (RuntimeException e) {
+            return "Errore: " + e.getMessage();
+        }
     }
 
     @Override
@@ -69,6 +159,10 @@ public class MainActivity extends Activity implements Runnable {
 
                 d.put("thermal", pm.getCurrentThermalStatus());
                 d.put("saver", pm.isPowerSaveMode());
+
+                String shizukuState = shizuku();
+                d.put("shizuku", shizukuState);
+                d.put("dump", "ok".equals(shizukuState) ? dump : null);
 
                 web.evaluateJavascript("window.update && update(" + d + ")", null);
             } catch (JSONException e) {

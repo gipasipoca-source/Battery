@@ -7,5 +7,11 @@ App Android (10 o successivo) che mostra i valori della batteria. Non chiede per
 2. Apri la scheda **Actions**, poi l'ultima esecuzione di **APK**.
 3. Scarica **batteria-apk**, estrai lo zip e installa `app-debug.apk`.
 
+## Cicli di carica sui Samsung
+Avvia Shizuku (o Shizuku Next), apri l'app e consenti l'accesso.
+
+## Firma
+Il segreto `KEYSTORE_B64` contiene la chiave di firma. Senza, l'APK usa una firma temporanea e la Release non viene aggiornata.
+
 ## Compilare con Android Studio
 Apri la cartella, attendi la sincronizzazione e premi **Run**.

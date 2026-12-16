@@ -23,6 +23,7 @@ h2{margin-bottom:4px;font-weight:600}
 .row:first-of-type{border-top:0}
 .row span{color:var(--label)}
 .row b{text-align:right}
+pre{margin-top:8px;font-size:11px;line-height:1.5;white-space:pre-wrap;word-break:break-word;color:var(--label)}
 p{color:var(--foot);font-size:12px;line-height:1.5}
 </style>
 </head>
@@ -34,7 +35,7 @@ p{color:var(--foot);font-size:12px;line-height:1.5}
 </div>
 <div class="grid" id="tiles"></div>
 <div id="lists"></div>
-<p>Aggiornamento ogni secondo. «n.d.» = dato non fornito da questo telefono. La capacità piena è una stima (carica residua ÷ percentuale). I minimi e massimi valgono dall'apertura dell'app. «≈» indica un valore calcolato dall'app: corrente media e tempo di ricarica sull'ultimo minuto; la velocità dalla potenza (lenta fino a 10 W, rapida da 18 W).</p>
+<p>Aggiornamento ogni secondo. «n.d.» = dato non fornito da questo telefono. La capacità piena è una stima (carica residua ÷ percentuale). I minimi e massimi valgono dall'apertura dell'app. «≈» indica un valore calcolato dall'app: corrente media e tempo di ricarica sull'ultimo minuto; la velocità dalla potenza (lenta fino a 10 W, rapida da 18 W). Sui Samsung, cicli e integrità arrivano tramite Shizuku.</p>
 <script>
 var ND = 'n.d.';
 var micro = false, tMin = null, tMax = null, iMax = null;
@@ -45,6 +46,13 @@ var PLUG = {0:'Nessuna (a batteria)',1:'Caricatore di rete',2:'USB',4:'Wireless'
 var MODE = {1:'Normale',2:'Limitata: troppo fredda',3:'Limitata: troppo calda',4:'Protezione batteria',5:'Adattiva'};
 var THERMAL = ['Normale','Leggero','Moderato','Grave','Critico','Emergenza','Spegnimento'];
 
+var SHIZUKU = {off:'Non attivo', perm:'Da autorizzare', wait:'Collegamento…', ok:'Collegato'};
+
+// Cerca un campo numerico nel testo letto tramite Shizuku.
+function field(text, name){
+  var m = text && text.match(new RegExp(name + '\\w*\\s*[:=]?\\s*\\[?\\s*(-?\\d+)', 'i'));
+  return m ? Number(m[1]) : null;
+}
 function ok(v){ return typeof v === 'number' && v > -2147483648; }
 function num(v,d){ return v.toLocaleString('it-IT',{minimumFractionDigits:d,maximumFractionDigits:d}); }
 function unit(v,d,u){ return v === null ? ND : num(v,d) + ' ' + u; }
@@ -97,6 +105,13 @@ function update(d){
     else if (avg >= 50) left = '≈ ' + duration(Math.max(0, full - mah) / avg * 3600000);
   }
 
+  // Cicli: dato di Android; se manca, quello di Samsung (in centesimi) o del kernel.
+  var usage = field(d.dump, 'mSavedBatteryUsage');
+  var kernel = field(d.dump, 'sysfs battery_cycle');
+  if (!(kernel > 0)) kernel = field(d.dump, 'sysfs cycle_count');
+  var cycles = d.cycles > 0 ? d.cycles : usage > 0 ? Math.floor(usage / 100) : kernel > 0 ? kernel : ND;
+  var asoc = field(d.dump, 'mSavedBatteryAsoc');
+
   if (temp !== null){
     tMin = tMin === null ? temp : Math.min(tMin, temp);
     tMax = tMax === null ? temp : Math.max(tMax, temp);
@@ -145,7 +160,8 @@ function update(d){
     rows('Capacità e salute', [
       ['Salute', HEALTH[d.health] || ND],
       ['Tecnologia', d.tech && d.tech !== 'null' ? esc(d.tech) : ND],
-      ['Cicli di carica', d.cycles > 0 ? d.cycles : ND],
+      ['Cicli di carica', cycles],
+      ['Integrità batteria', asoc > 0 && asoc <= 120 ? asoc + '%' : ND],
       ['Carica residua', unit(mah,0,'mAh')],
       ['Capacità piena stimata', unit(full,0,'mAh')],
       ['Energia residua', unit(wh,2,'Wh')],
@@ -158,7 +174,9 @@ function update(d){
       ['Temperatura massima', unit(tMax,1,'°C')],
       ['Stato termico del telefono', THERMAL[d.thermal] || ND],
       ['Risparmio energetico', d.saver ? 'Attivo' : 'Spento']
-    ]);
+    ]) +
+    rows('Shizuku', [['Stato', SHIZUKU[d.shizuku] || esc(d.shizuku || ND)]]) +
+    (d.dump ? '<div class="card"><h2>Dati grezzi (Shizuku)</h2><pre>' + esc(d.dump) + '</pre></div>' : '');
 }
 </script>
 </body>
