@@ -23,6 +23,11 @@ h2{margin-bottom:4px;font-weight:600}
 .row:first-of-type{border-top:0}
 .row span{color:var(--label)}
 .row b{text-align:right}
+#limVal{font-size:32px;font-weight:700;text-align:center;margin-top:8px}
+input[type=range]{width:100%;margin:12px 0;accent-color:var(--ok)}
+button{width:100%;padding:13px;border:0;border-radius:12px;background:var(--ok);color:#08130c;font-size:16px;font-weight:700}
+button:disabled,input:disabled{opacity:.4}
+#limMsg{margin-top:8px}
 pre{margin-top:8px;font-size:11px;line-height:1.5;white-space:pre-wrap;word-break:break-word;color:var(--label)}
 p{color:var(--foot);font-size:12px;line-height:1.5}
 </style>
@@ -34,12 +39,53 @@ p{color:var(--foot);font-size:12px;line-height:1.5}
   <div class="bar"><div id="fill"></div></div>
 </div>
 <div class="grid" id="tiles"></div>
+<div class="card">
+  <h2>Limite di carica</h2>
+  <div class="row"><span>Attivo ora</span><b id="limNow">n.d.</b></div>
+  <div id="limVal">80%</div>
+  <input type="range" id="slider" min="50" max="100" step="5" value="80" disabled aria-label="Limite di carica">
+  <button id="apply" disabled>Applica</button>
+  <p id="limMsg"></p>
+</div>
 <div id="lists"></div>
-<p>Aggiornamento ogni secondo. «n.d.» = dato non fornito da questo telefono. La capacità piena è una stima (carica residua ÷ percentuale). I minimi e massimi valgono dall'apertura dell'app. «≈» indica un valore calcolato dall'app: corrente media e tempo di ricarica sull'ultimo minuto; la velocità dalla potenza (lenta fino a 10 W, rapida da 18 W). Sui Samsung, cicli e integrità arrivano tramite Shizuku.</p>
+<p>Aggiornamento ogni secondo. «n.d.» = dato non fornito da questo telefono. La capacità piena è una stima (carica residua ÷ percentuale). I minimi e massimi valgono dall'apertura dell'app. «≈» indica un valore calcolato dall'app: corrente media e tempo di ricarica sull'ultimo minuto; la velocità dalla potenza (lenta fino a 10 W, rapida da 18 W). Sui Samsung, cicli, integrità, primo utilizzo e limite di carica usano Shizuku.</p>
 <script>
 var ND = 'n.d.';
 var micro = false, tMin = null, tMax = null, iMax = null;
 var samples = [], sampleKey = '';
+var el = function(id){ return document.getElementById(id); };
+var touched = false, holdUntil = 0;
+el('slider').oninput = function(){ touched = true; el('limVal').textContent = el('slider').value + '%'; };
+el('apply').onclick = function(){
+  if (!window.app) return;
+  window.app.setLimit(Number(el('slider').value));
+  touched = false;
+  holdUntil = Date.now() + 8000;
+};
+
+function chargeLimit(d){
+  // 0 = spenta, 1 e 2 = limite massimo, 3 = base (100%), 4 = durante il sonno
+  var pm = field(d.dump, 'mProtectBatteryMode'), thr = field(d.dump, 'mProtectionThreshold');
+  var text = ND, cur = null;
+  if (pm === 0){ text = 'Nessuno'; cur = 100; }
+  else if (pm === 3){ text = '100% (Base)'; cur = 100; }
+  else if (pm === 4) text = 'Durante il sonno';
+  else if (pm > 0 && thr > 0){ text = thr + '%'; cur = thr; }
+  el('limNow').textContent = text;
+  var can = d.samsung && d.shizuku === 'ok';
+  el('slider').disabled = !can;
+  el('apply').disabled = !can;
+  if (!touched && cur !== null && Date.now() > holdUntil){
+    el('slider').value = cur;
+    el('limVal').textContent = cur + '%';
+  }
+  var msg = !d.samsung ? 'Disponibile solo sui Samsung.'
+    : d.shizuku !== 'ok' ? 'Avvia Shizuku per usare il limite.'
+    : d.limitError ? d.limitError
+    : Number(el('slider').value) < 80 ? 'Sotto l’80% è sperimentale: controlla che la carica si fermi davvero.'
+    : 'Resta attivo anche chiudendo l’app.';
+  el('limMsg').textContent = msg;
+}
 var STATUS = {1:'Sconosciuto',2:'In carica',3:'In scarica',4:'Non in carica',5:'Carica completa'};
 var HEALTH = {1:'Sconosciuta',2:'Buona',3:'Surriscaldata',4:'Guasta',5:'Sovratensione',6:'Errore non specificato',7:'Troppo fredda'};
 var PLUG = {0:'Nessuna (a batteria)',1:'Caricatore di rete',2:'USB',4:'Wireless',8:'Dock'};
@@ -50,7 +96,7 @@ var SHIZUKU = {off:'Non attivo', perm:'Da autorizzare', wait:'Collegamento…', 
 
 // Cerca un campo numerico nel testo letto tramite Shizuku.
 function field(text, name){
-  var m = text && text.match(new RegExp(name + '\\w*\\s*[:=]?\\s*\\[?\\s*(-?\\d+)', 'i'));
+  var m = text && text.match(new RegExp('\\b' + name + '\\w*\\s*[:=]?\\s*\\[?\\s*(-?\\d+)', 'i'));
   return m ? Number(m[1]) : null;
 }
 function ok(v){ return typeof v === 'number' && v > -2147483648; }
@@ -84,7 +130,10 @@ function update(d){
 
   var mah = ok(d.charge) && d.charge > 0 ? (d.charge > 20000 ? d.charge / 1000 : d.charge) : null;
   var full = mah !== null && level >= 5 ? mah * 100 / level : null;
-  var wh = ok(d.energy) && d.energy > 0 ? d.energy / 1e9 : null;
+  var first = field(d.dump, 'battery FirstUseDate');
+  var firstUse = first > 20000000 ? String(first).replace(/(\d{4})(\d\d)(\d\d)/, '$3/$2/$1') : ND;
+  var design = d.design > 0 ? d.design : field(d.dump, 'Estimated battery capacity');
+  chargeLimit(d);
 
   // Corrente dell'ultimo minuto; si riparte se cambia lo stato di carica.
   var now = Date.now(), key = d.status + '/' + d.plugged;
@@ -152,10 +201,7 @@ function update(d){
       ['Stato', STATUS[d.status] || ND],
       ['Alimentazione', PLUG[d.plugged] || ND],
       ['Tempo alla carica completa', left],
-      ['Modalità di ricarica', mode],
-      ['Caricatore: corrente max', unit(plugged ? maxA : null,2,'A')],
-      ['Caricatore: tensione max', unit(plugged ? maxV : null,1,'V')],
-      ['Caricatore: potenza max', unit(maxW,1,'W')]
+      ['Modalità di ricarica', mode]
     ]) +
     rows('Capacità e salute', [
       ['Salute', HEALTH[d.health] || ND],
@@ -164,7 +210,8 @@ function update(d){
       ['Integrità batteria', asoc > 0 && asoc <= 120 ? asoc + '%' : ND],
       ['Carica residua', unit(mah,0,'mAh')],
       ['Capacità piena stimata', unit(full,0,'mAh')],
-      ['Energia residua', unit(wh,2,'Wh')],
+      ['Capacità da nuova', unit(design > 0 ? design : null,0,'mAh')],
+      ['Primo utilizzo della batteria', firstUse],
       ['Livello (sistema)', ok(d.pct) && d.pct >= 0 ? d.pct + '%' : ND]
     ]) +
     rows('Corrente e temperatura', [

@@ -25,8 +25,7 @@ jobs:
                && keytool -list -keystore "$file" -storepass batteria >/dev/null 2>&1; then
               echo "KEYSTORE_FILE=$file" >> "$GITHUB_ENV"
             else
-              echo "::error title=Firma::KEYSTORE_B64 non valido: ${#clean} caratteri utili, attesi 3432"
-              exit 1
+              echo "::warning title=Firma::KEYSTORE_B64 non valido: uso una firma temporanea"
             fi
           fi
       - run: gradle assembleDebug

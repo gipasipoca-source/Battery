@@ -7,10 +7,12 @@ import android.content.IntentFilter;
 import android.content.ServiceConnection;
 import android.content.pm.PackageManager;
 import android.os.BatteryManager;
+import android.os.Build;
 import android.os.Bundle;
 import android.os.IBinder;
 import android.os.PowerManager;
 import android.os.SystemClock;
+import android.webkit.JavascriptInterface;
 import android.webkit.WebView;
 
 import org.json.JSONException;
@@ -31,7 +33,9 @@ public class MainActivity extends Activity implements Runnable {
     private volatile IBatteryService service;
     private volatile String dump;
     private boolean binding, asked;
-    private long lastRead;
+    private volatile long lastRead;
+    private volatile String limitError = "";
+    private double design;
 
     private final ServiceConnection connection = new ServiceConnection() {
         @Override
@@ -60,6 +64,23 @@ public class MainActivity extends Activity implements Runnable {
         web = new WebView(this);
         web.getSettings().setJavaScriptEnabled(true);
         web.setBackgroundColor(getColor(R.color.bg));
+        design = designCapacity();
+        // La pagina è solo quella inclusa nell'app: l'unica funzione esposta è il limite di carica.
+        web.addJavascriptInterface(new Object() {
+            @JavascriptInterface
+            public void setLimit(int percent) {
+                final IBatteryService s = service;
+                if (s == null || percent < 50 || percent > 100) return;
+                worker.execute(() -> {
+                    try {
+                        limitError = s.setChargeLimit(percent);
+                    } catch (Exception e) {
+                        limitError = "Errore: " + e.getMessage();
+                    }
+                    lastRead = 0;
+                });
+            }
+        }, "app");
         web.loadUrl("file:///android_asset/index.html");
         setContentView(web);
     }
@@ -74,6 +95,17 @@ public class MainActivity extends Activity implements Runnable {
     protected void onPause() {
         web.removeCallbacks(this);
         super.onPause();
+    }
+
+    /** Capacità di progetto in mAh (API interna di Android); 0 se non leggibile. */
+    private double designCapacity() {
+        try {
+            Class<?> profile = Class.forName("com.android.internal.os.PowerProfile");
+            Object p = profile.getConstructor(android.content.Context.class).newInstance(this);
+            return (Double) profile.getMethod("getBatteryCapacity").invoke(p);
+        } catch (Exception e) {
+            return 0;
+        }
     }
 
     @Override
@@ -154,12 +186,14 @@ public class MainActivity extends Activity implements Runnable {
                 d.put("inow", bm.getIntProperty(BatteryManager.BATTERY_PROPERTY_CURRENT_NOW));
                 d.put("iavg", bm.getIntProperty(BatteryManager.BATTERY_PROPERTY_CURRENT_AVERAGE));
                 d.put("pct", bm.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY));
-                d.put("energy", bm.getLongProperty(BatteryManager.BATTERY_PROPERTY_ENERGY_COUNTER));
                 d.put("eta", bm.computeChargeTimeRemaining());
 
                 d.put("thermal", pm.getCurrentThermalStatus());
                 d.put("saver", pm.isPowerSaveMode());
 
+                d.put("design", design);
+                d.put("samsung", "samsung".equalsIgnoreCase(Build.MANUFACTURER));
+                d.put("limitError", limitError);
                 String shizukuState = shizuku();
                 d.put("shizuku", shizukuState);
                 d.put("dump", "ok".equals(shizukuState) ? dump : null);
