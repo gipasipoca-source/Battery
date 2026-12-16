@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Batteria</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#0f1115;color:#eef1f6;font-family:sans-serif;padding:16px}
+.card{background:#1a1e26;border-radius:18px;padding:18px;margin-bottom:14px}
+#pct{font-size:64px;font-weight:700;line-height:1}
+#state{color:#9aa3b2;margin-top:6px}
+.bar{height:10px;background:#2b313c;border-radius:5px;margin-top:14px;overflow:hidden}
+#fill{height:100%;width:0;background:#3ddc84}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}
+.tile{background:#1a1e26;border-radius:16px;padding:14px}
+.tile span,h2{color:#9aa3b2;font-size:12px;text-transform:uppercase;letter-spacing:.06em}
+.tile b{display:block;font-size:24px;margin-top:6px}
+h2{margin-bottom:4px;font-weight:600}
+.row{display:flex;justify-content:space-between;gap:12px;padding:11px 0;border-top:1px solid #2b313c}
+.row:first-of-type{border-top:0}
+.row span{color:#c3c9d4}
+.row b{text-align:right}
+p{color:#737c8c;font-size:12px;line-height:1.5}
+</style>
+</head>
+<body>
+<div class="card">
+  <div id="pct">--</div>
+  <div id="state">Lettura in corso…</div>
+  <div class="bar"><div id="fill"></div></div>
+</div>
+<div class="grid" id="tiles"></div>
+<div id="lists"></div>
+<p>Aggiornamento ogni secondo. «n.d.» = dato non fornito da questo telefono. La capacità piena è una stima (carica residua ÷ percentuale). I minimi e massimi valgono dall'apertura dell'app.</p>
+<script>
+var ND = 'n.d.';
+var micro = false, tMin = null, tMax = null, iMax = null;
+var STATUS = {1:'Sconosciuto',2:'In carica',3:'In scarica',4:'Non in carica',5:'Carica completa'};
+var HEALTH = {1:'Sconosciuta',2:'Buona',3:'Surriscaldata',4:'Guasta',5:'Sovratensione',6:'Errore non specificato',7:'Troppo fredda'};
+var PLUG = {0:'Nessuna (a batteria)',1:'Caricatore di rete',2:'USB',4:'Wireless',8:'Dock'};
+var MODE = {1:'Normale',2:'Limitata: troppo fredda',3:'Limitata: troppo calda',4:'Protezione batteria',5:'Adattiva'};
+var THERMAL = ['Normale','Leggero','Moderato','Grave','Critico','Emergenza','Spegnimento'];
+
+function ok(v){ return typeof v === 'number' && v > -2147483648; }
+function num(v,d){ return v.toLocaleString('it-IT',{minimumFractionDigits:d,maximumFractionDigits:d}); }
+function unit(v,d,u){ return v === null ? ND : num(v,d) + ' ' + u; }
+function esc(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;'); }
+function duration(ms){
+  var m = Math.round(ms / 60000), h = Math.floor(m / 60);
+  return h ? h + ' h ' + (m % 60) + ' min' : m + ' min';
+}
+function rows(title, list){
+  return '<div class="card"><h2>' + title + '</h2>' + list.map(function(r){
+    return '<div class="row"><span>' + r[0] + '</span><b>' + r[1] + '</b></div>';
+  }).join('') + '</div>';
+}
+
+function update(d){
+  var level = ok(d.level) && d.level >= 0 && d.scale > 0 ? d.level * 100 / d.scale : null;
+  var temp = ok(d.temp) && d.temp !== -1 ? d.temp / 10 : null;
+  var volt = d.voltage > 0 ? (d.voltage > 100 ? d.voltage / 1000 : d.voltage) : null;
+
+  // Alcuni telefoni danno la corrente in mA invece che in microampere.
+  if (ok(d.inow) && Math.abs(d.inow) > 20000) micro = true;
+  function current(v){
+    if (!ok(v)) return null;
+    var ma = Math.abs(v) / (micro ? 1000 : 1);
+    return d.status === 3 ? -ma : ma;
+  }
+  var inow = current(d.inow), iavg = current(d.iavg);
+  var watt = inow !== null && volt !== null ? Math.abs(inow) * volt / 1000 : null;
+
+  var mah = ok(d.charge) && d.charge > 0 ? (d.charge > 20000 ? d.charge / 1000 : d.charge) : null;
+  var full = mah !== null && level >= 5 ? mah * 100 / level : null;
+  var wh = ok(d.energy) && d.energy > 0 ? d.energy / 1e9 : null;
+
+  if (temp !== null){
+    tMin = tMin === null ? temp : Math.min(tMin, temp);
+    tMax = tMax === null ? temp : Math.max(tMax, temp);
+  }
+  if (inow !== null) iMax = iMax === null ? Math.abs(inow) : Math.max(iMax, Math.abs(inow));
+
+  document.getElementById('pct').textContent = level === null ? ND : Math.round(level) + '%';
+  document.getElementById('state').textContent = (STATUS[d.status] || ND) + ' · ' + (PLUG[d.plugged] || ND);
+  var fill = document.getElementById('fill');
+  fill.style.width = (level || 0) + '%';
+  fill.style.background = level !== null && level <= 20 ? '#ff6b57' : '#3ddc84';
+
+  document.getElementById('tiles').innerHTML = [
+    ['Temperatura', unit(temp,1,'°C')],
+    ['Tensione', unit(volt,3,'V')],
+    ['Corrente', unit(inow,0,'mA')],
+    ['Potenza', unit(watt,2,'W')]
+  ].map(function(t){ return '<div class="tile"><span>' + t[0] + '</span><b>' + t[1] + '</b></div>'; }).join('');
+
+  var maxA = d.maxi > 0 ? d.maxi / 1e6 : null;
+  var maxV = d.maxv > 0 ? d.maxv / 1e6 : null;
+  var plugged = d.plugged > 0;
+
+  document.getElementById('lists').innerHTML =
+    rows('Ricarica', [
+      ['Stato', STATUS[d.status] || ND],
+      ['Alimentazione', PLUG[d.plugged] || ND],
+      ['Tempo alla carica completa', d.eta > 0 ? duration(d.eta) : ND],
+      ['Modalità di ricarica', MODE[d.mode] || ND],
+      ['Caricatore: corrente max', unit(plugged ? maxA : null,2,'A')],
+      ['Caricatore: tensione max', unit(plugged ? maxV : null,1,'V')],
+      ['Caricatore: potenza max', unit(plugged && maxA && maxV ? maxA * maxV : null,1,'W')]
+    ]) +
+    rows('Capacità e salute', [
+      ['Salute', HEALTH[d.health] || ND],
+      ['Tecnologia', d.tech && d.tech !== 'null' ? esc(d.tech) : ND],
+      ['Cicli di carica', d.cycles > 0 ? d.cycles : ND],
+      ['Carica residua', unit(mah,0,'mAh')],
+      ['Capacità piena stimata', unit(full,0,'mAh')],
+      ['Energia residua', unit(wh,2,'Wh')],
+      ['Livello (sistema)', ok(d.pct) && d.pct >= 0 ? d.pct + '%' : ND]
+    ]) +
+    rows('Corrente e temperatura', [
+      ['Corrente media', unit(iavg,0,'mA')],
+      ['Corrente di picco', unit(iMax,0,'mA')],
+      ['Temperatura minima', unit(tMin,1,'°C')],
+      ['Temperatura massima', unit(tMax,1,'°C')],
+      ['Stato termico del telefono', THERMAL[d.thermal] || ND],
+      ['Risparmio energetico', d.saver ? 'Attivo' : 'Spento']
+    ]);
+}
+</script>
+</body>
+</html>

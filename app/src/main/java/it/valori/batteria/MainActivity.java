@@ -1,0 +1,80 @@
+package it.valori.batteria;
+
+import android.app.Activity;
+import android.content.Intent;
+import android.content.IntentFilter;
+import android.os.BatteryManager;
+import android.os.Bundle;
+import android.os.PowerManager;
+import android.webkit.WebView;
+
+import org.json.JSONException;
+import org.json.JSONObject;
+
+/** Legge i valori della batteria ogni secondo e li passa alla schermata HTML. */
+public class MainActivity extends Activity implements Runnable {
+    private WebView web;
+
+    @Override
+    protected void onCreate(Bundle state) {
+        super.onCreate(state);
+        web = new WebView(this);
+        web.getSettings().setJavaScriptEnabled(true);
+        web.setBackgroundColor(0xFF0F1115);
+        web.loadUrl("file:///android_asset/index.html");
+        setContentView(web);
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        web.post(this);
+    }
+
+    @Override
+    protected void onPause() {
+        web.removeCallbacks(this);
+        super.onPause();
+    }
+
+    @Override
+    public void run() {
+        Intent i = registerReceiver(null, new IntentFilter(Intent.ACTION_BATTERY_CHANGED));
+        BatteryManager bm = getSystemService(BatteryManager.class);
+        PowerManager pm = getSystemService(PowerManager.class);
+        if (i != null) {
+            try {
+                JSONObject d = new JSONObject();
+                d.put("level", i.getIntExtra(BatteryManager.EXTRA_LEVEL, -1));
+                d.put("scale", i.getIntExtra(BatteryManager.EXTRA_SCALE, -1));
+                d.put("status", i.getIntExtra(BatteryManager.EXTRA_STATUS, -1));
+                d.put("health", i.getIntExtra(BatteryManager.EXTRA_HEALTH, -1));
+                d.put("plugged", i.getIntExtra(BatteryManager.EXTRA_PLUGGED, -1));
+                d.put("temp", i.getIntExtra(BatteryManager.EXTRA_TEMPERATURE, -1));
+                d.put("voltage", i.getIntExtra(BatteryManager.EXTRA_VOLTAGE, -1));
+                d.put("tech", i.getStringExtra(BatteryManager.EXTRA_TECHNOLOGY));
+                // Disponibili da Android 14
+                d.put("cycles", i.getIntExtra("android.os.extra.CYCLE_COUNT", -1));
+                d.put("mode", i.getIntExtra("android.os.extra.CHARGING_STATUS", -1));
+                // Extra non documentati: non tutti i telefoni li forniscono
+                d.put("maxi", i.getIntExtra("max_charging_current", -1));
+                d.put("maxv", i.getIntExtra("max_charging_voltage", -1));
+
+                d.put("charge", bm.getIntProperty(BatteryManager.BATTERY_PROPERTY_CHARGE_COUNTER));
+                d.put("inow", bm.getIntProperty(BatteryManager.BATTERY_PROPERTY_CURRENT_NOW));
+                d.put("iavg", bm.getIntProperty(BatteryManager.BATTERY_PROPERTY_CURRENT_AVERAGE));
+                d.put("pct", bm.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY));
+                d.put("energy", bm.getLongProperty(BatteryManager.BATTERY_PROPERTY_ENERGY_COUNTER));
+                d.put("eta", bm.computeChargeTimeRemaining());
+
+                d.put("thermal", pm.getCurrentThermalStatus());
+                d.put("saver", pm.isPowerSaveMode());
+
+                web.evaluateJavascript("window.update && update(" + d + ")", null);
+            } catch (JSONException e) {
+                throw new IllegalStateException(e);
+            }
+        }
+        web.postDelayed(this, 1000);
+    }
+}
