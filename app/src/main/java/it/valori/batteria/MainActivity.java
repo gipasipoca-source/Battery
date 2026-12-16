@@ -20,7 +20,7 @@ public class MainActivity extends Activity implements Runnable {
         super.onCreate(state);
         web = new WebView(this);
         web.getSettings().setJavaScriptEnabled(true);
-        web.setBackgroundColor(0xFF0F1115);
+        web.setBackgroundColor(getColor(R.color.bg));
         web.loadUrl("file:///android_asset/index.html");
         setContentView(web);
     }

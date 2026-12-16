@@ -5,23 +5,25 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Batteria</title>
 <style>
+:root{color-scheme:light dark;--bg:#f2f3f7;--card:#fff;--text:#171a21;--muted:#5d6675;--label:#3a414d;--line:#e3e6ed;--foot:#636b7a;--ok:#1faa5f;--low:#d93f2b}
+@media (prefers-color-scheme:dark){:root{--bg:#0f1115;--card:#1a1e26;--text:#eef1f6;--muted:#9aa3b2;--label:#c3c9d4;--line:#2b313c;--foot:#737c8c;--ok:#3ddc84;--low:#ff6b57}}
 *{box-sizing:border-box;margin:0;padding:0}
-body{background:#0f1115;color:#eef1f6;font-family:sans-serif;padding:16px}
-.card{background:#1a1e26;border-radius:18px;padding:18px;margin-bottom:14px}
+body{background:var(--bg);color:var(--text);font-family:sans-serif;padding:16px}
+.card{background:var(--card);border-radius:18px;padding:18px;margin-bottom:14px}
 #pct{font-size:64px;font-weight:700;line-height:1}
-#state{color:#9aa3b2;margin-top:6px}
-.bar{height:10px;background:#2b313c;border-radius:5px;margin-top:14px;overflow:hidden}
-#fill{height:100%;width:0;background:#3ddc84}
+#state{color:var(--muted);margin-top:6px}
+.bar{height:10px;background:var(--line);border-radius:5px;margin-top:14px;overflow:hidden}
+#fill{height:100%;width:0;background:var(--ok)}
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}
-.tile{background:#1a1e26;border-radius:16px;padding:14px}
-.tile span,h2{color:#9aa3b2;font-size:12px;text-transform:uppercase;letter-spacing:.06em}
+.tile{background:var(--card);border-radius:16px;padding:14px}
+.tile span,h2{color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.06em}
 .tile b{display:block;font-size:24px;margin-top:6px}
 h2{margin-bottom:4px;font-weight:600}
-.row{display:flex;justify-content:space-between;gap:12px;padding:11px 0;border-top:1px solid #2b313c}
+.row{display:flex;justify-content:space-between;gap:12px;padding:11px 0;border-top:1px solid var(--line)}
 .row:first-of-type{border-top:0}
-.row span{color:#c3c9d4}
+.row span{color:var(--label)}
 .row b{text-align:right}
-p{color:#737c8c;font-size:12px;line-height:1.5}
+p{color:var(--foot);font-size:12px;line-height:1.5}
 </style>
 </head>
 <body>
@@ -32,11 +34,11 @@ p{color:#737c8c;font-size:12px;line-height:1.5}
 </div>
 <div class="grid" id="tiles"></div>
 <div id="lists"></div>
-<p>Aggiornamento ogni secondo. «n.d.» = dato non fornito da questo telefono. La capacità piena è una stima (carica residua ÷ percentuale). I minimi e massimi valgono dall'apertura dell'app. «≈» indica un tempo di ricarica stimato dall'app sulla corrente media dell'ultimo minuto: vicino al 100% la ricarica rallenta, quindi spesso serve di più.</p>
+<p>Aggiornamento ogni secondo. «n.d.» = dato non fornito da questo telefono. La capacità piena è una stima (carica residua ÷ percentuale). I minimi e massimi valgono dall'apertura dell'app. «≈» indica un valore calcolato dall'app: corrente media e tempo di ricarica sull'ultimo minuto; la velocità dalla potenza (lenta fino a 10 W, rapida da 18 W).</p>
 <script>
 var ND = 'n.d.';
 var micro = false, tMin = null, tMax = null, iMax = null;
-var samples = [];
+var samples = [], sampleKey = '';
 var STATUS = {1:'Sconosciuto',2:'In carica',3:'In scarica',4:'Non in carica',5:'Carica completa'};
 var HEALTH = {1:'Sconosciuta',2:'Buona',3:'Surriscaldata',4:'Guasta',5:'Sovratensione',6:'Errore non specificato',7:'Troppo fredda'};
 var PLUG = {0:'Nessuna (a batteria)',1:'Caricatore di rete',2:'USB',4:'Wireless',8:'Dock'};
@@ -76,15 +78,22 @@ function update(d){
   var full = mah !== null && level >= 5 ? mah * 100 / level : null;
   var wh = ok(d.energy) && d.energy > 0 ? d.energy / 1e9 : null;
 
-  // Stima del tempo di ricarica, usata solo se il sistema non lo fornisce.
-  if (d.status === 2 && inow !== null){
-    samples.push(Math.abs(inow));
-    if (samples.length > 60) samples.shift();
-  } else samples = [];
+  // Corrente dell'ultimo minuto; si riparte se cambia lo stato di carica.
+  var now = Date.now(), key = d.status + '/' + d.plugged;
+  if (key !== sampleKey){ samples = []; sampleKey = key; }
+  if (inow !== null) samples.push({t: now, v: inow});
+  samples = samples.filter(function(x){ return now - x.t < 60000; });
+  var avg = samples.length >= 5 ? samples.reduce(function(a,x){ return a + x.v; }, 0) / samples.length : null;
+
+  var media = ND;
+  if (iavg !== null && iavg !== 0) media = unit(iavg,0,'mA');
+  else if (avg !== null) media = '≈ ' + unit(avg,0,'mA');
+  else if (samples.length) media = 'calcolo…';
+
+  // Tempo di ricarica: quello di sistema, altrimenti stimato dalla media.
   var left = d.eta > 0 ? duration(d.eta) : ND;
-  if (!(d.eta > 0) && samples.length && full !== null){
-    var avg = samples.reduce(function(a,b){ return a + b; }, 0) / samples.length;
-    if (samples.length < 5) left = 'calcolo…';
+  if (!(d.eta > 0) && d.status === 2 && full !== null && samples.length){
+    if (avg === null) left = 'calcolo…';
     else if (avg >= 50) left = '≈ ' + duration(Math.max(0, full - mah) / avg * 3600000);
   }
 
@@ -98,7 +107,7 @@ function update(d){
   document.getElementById('state').textContent = (STATUS[d.status] || ND) + ' · ' + (PLUG[d.plugged] || ND);
   var fill = document.getElementById('fill');
   fill.style.width = (level || 0) + '%';
-  fill.style.background = level !== null && level <= 20 ? '#ff6b57' : '#3ddc84';
+  fill.style.background = level !== null && level <= 20 ? 'var(--low)' : 'var(--ok)';
 
   document.getElementById('tiles').innerHTML = [
     ['Temperatura', unit(temp,1,'°C')],
@@ -110,16 +119,28 @@ function update(d){
   var maxA = d.maxi > 0 ? d.maxi / 1e6 : null;
   var maxV = d.maxv > 0 ? d.maxv / 1e6 : null;
   var plugged = d.plugged > 0;
+  var maxW = plugged && maxA && maxV ? maxA * maxV : null;
+
+  // Modalità: quella di sistema, altrimenti la velocità stimata dalla potenza.
+  var mode = MODE[d.mode];
+  if (!mode){
+    if (d.status === 5) mode = 'Carica completa';
+    else if (d.status !== 2) mode = 'Non in carica';
+    else {
+      var w = Math.max(maxW || 0, avg !== null && volt !== null ? Math.abs(avg) * volt / 1000 : 0);
+      mode = !w ? ND : '≈ ' + (w <= 10 ? 'Lenta' : w < 18 ? 'Normale' : 'Rapida');
+    }
+  }
 
   document.getElementById('lists').innerHTML =
     rows('Ricarica', [
       ['Stato', STATUS[d.status] || ND],
       ['Alimentazione', PLUG[d.plugged] || ND],
       ['Tempo alla carica completa', left],
-      ['Modalità di ricarica', MODE[d.mode] || ND],
+      ['Modalità di ricarica', mode],
       ['Caricatore: corrente max', unit(plugged ? maxA : null,2,'A')],
       ['Caricatore: tensione max', unit(plugged ? maxV : null,1,'V')],
-      ['Caricatore: potenza max', unit(plugged && maxA && maxV ? maxA * maxV : null,1,'W')]
+      ['Caricatore: potenza max', unit(maxW,1,'W')]
     ]) +
     rows('Capacità e salute', [
       ['Salute', HEALTH[d.health] || ND],
@@ -131,7 +152,7 @@ function update(d){
       ['Livello (sistema)', ok(d.pct) && d.pct >= 0 ? d.pct + '%' : ND]
     ]) +
     rows('Corrente e temperatura', [
-      ['Corrente media', unit(iavg,0,'mA')],
+      ['Corrente media', media],
       ['Corrente di picco', unit(iMax,0,'mA')],
       ['Temperatura minima', unit(tMin,1,'°C')],
       ['Temperatura massima', unit(tMax,1,'°C')],
