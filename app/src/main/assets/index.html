@@ -32,10 +32,11 @@ p{color:#737c8c;font-size:12px;line-height:1.5}
 </div>
 <div class="grid" id="tiles"></div>
 <div id="lists"></div>
-<p>Aggiornamento ogni secondo. «n.d.» = dato non fornito da questo telefono. La capacità piena è una stima (carica residua ÷ percentuale). I minimi e massimi valgono dall'apertura dell'app.</p>
+<p>Aggiornamento ogni secondo. «n.d.» = dato non fornito da questo telefono. La capacità piena è una stima (carica residua ÷ percentuale). I minimi e massimi valgono dall'apertura dell'app. «≈» indica un tempo di ricarica stimato dall'app sulla corrente media dell'ultimo minuto: vicino al 100% la ricarica rallenta, quindi spesso serve di più.</p>
 <script>
 var ND = 'n.d.';
 var micro = false, tMin = null, tMax = null, iMax = null;
+var samples = [];
 var STATUS = {1:'Sconosciuto',2:'In carica',3:'In scarica',4:'Non in carica',5:'Carica completa'};
 var HEALTH = {1:'Sconosciuta',2:'Buona',3:'Surriscaldata',4:'Guasta',5:'Sovratensione',6:'Errore non specificato',7:'Troppo fredda'};
 var PLUG = {0:'Nessuna (a batteria)',1:'Caricatore di rete',2:'USB',4:'Wireless',8:'Dock'};
@@ -75,6 +76,18 @@ function update(d){
   var full = mah !== null && level >= 5 ? mah * 100 / level : null;
   var wh = ok(d.energy) && d.energy > 0 ? d.energy / 1e9 : null;
 
+  // Stima del tempo di ricarica, usata solo se il sistema non lo fornisce.
+  if (d.status === 2 && inow !== null){
+    samples.push(Math.abs(inow));
+    if (samples.length > 60) samples.shift();
+  } else samples = [];
+  var left = d.eta > 0 ? duration(d.eta) : ND;
+  if (!(d.eta > 0) && samples.length && full !== null){
+    var avg = samples.reduce(function(a,b){ return a + b; }, 0) / samples.length;
+    if (samples.length < 5) left = 'calcolo…';
+    else if (avg >= 50) left = '≈ ' + duration(Math.max(0, full - mah) / avg * 3600000);
+  }
+
   if (temp !== null){
     tMin = tMin === null ? temp : Math.min(tMin, temp);
     tMax = tMax === null ? temp : Math.max(tMax, temp);
@@ -102,7 +115,7 @@ function update(d){
     rows('Ricarica', [
       ['Stato', STATUS[d.status] || ND],
       ['Alimentazione', PLUG[d.plugged] || ND],
-      ['Tempo alla carica completa', d.eta > 0 ? duration(d.eta) : ND],
+      ['Tempo alla carica completa', left],
       ['Modalità di ricarica', MODE[d.mode] || ND],
       ['Caricatore: corrente max', unit(plugged ? maxA : null,2,'A')],
       ['Caricatore: tensione max', unit(plugged ? maxV : null,1,'V')],
