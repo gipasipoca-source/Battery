@@ -19,8 +19,15 @@ jobs:
           KEYSTORE_B64: ${{ secrets.KEYSTORE_B64 }}
         run: |
           if [ -n "$KEYSTORE_B64" ]; then
-            printf '%s' "$KEYSTORE_B64" | tr -d '[:space:]' | base64 -d > "$RUNNER_TEMP/batteria.p12"
-            echo "KEYSTORE_FILE=$RUNNER_TEMP/batteria.p12" >> "$GITHUB_ENV"
+            clean=$(printf '%s' "$KEYSTORE_B64" | tr -cd 'A-Za-z0-9+/=')
+            file="$RUNNER_TEMP/batteria.p12"
+            if printf '%s' "$clean" | base64 -d > "$file" 2>/dev/null \
+               && keytool -list -keystore "$file" -storepass batteria >/dev/null 2>&1; then
+              echo "KEYSTORE_FILE=$file" >> "$GITHUB_ENV"
+            else
+              echo "::error title=Firma::KEYSTORE_B64 non valido: ${#clean} caratteri utili, attesi 3432"
+              exit 1
+            fi
           fi
       - run: gradle assembleDebug
       - uses: actions/upload-artifact@v6
