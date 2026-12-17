@@ -26,6 +26,7 @@ h2{margin-bottom:4px;font-weight:600}
 #limVal{font-size:32px;font-weight:700;text-align:center;margin-top:8px}
 input[type=range]{width:100%;margin:12px 0;accent-color:var(--ok)}
 button{width:100%;padding:13px;border:0;border-radius:12px;background:var(--ok);color:#08130c;font-size:16px;font-weight:700}
+button.done{background:transparent;color:var(--ok);box-shadow:inset 0 0 0 2px var(--ok)}
 button:disabled,input:disabled{opacity:.4}
 #limMsg{margin-top:8px}
 pre{margin-top:8px;font-size:11px;line-height:1.5;white-space:pre-wrap;word-break:break-word;color:var(--label)}
@@ -48,48 +49,82 @@ p{color:var(--foot);font-size:12px;line-height:1.5}
   <p id="limMsg"></p>
 </div>
 <div id="lists"></div>
-<p>Aggiornamento ogni secondo. «n.d.» = dato non fornito da questo telefono. La capacità piena è una stima (carica residua ÷ percentuale). I minimi e massimi valgono dall'apertura dell'app. «≈» indica un valore calcolato dall'app: corrente media e tempo di ricarica sull'ultimo minuto; la velocità dalla potenza (lenta fino a 10 W, rapida da 18 W). Sui Samsung, cicli, integrità, primo utilizzo e limite di carica usano Shizuku.</p>
+<p>Aggiornamento ogni secondo. «n.d.» = dato non fornito da questo telefono. La capacità piena è una stima (carica residua ÷ percentuale). I minimi e massimi valgono dall'apertura dell'app. «≈» indica un valore calcolato dall'app: corrente media e tempo di ricarica sull'ultimo minuto; la velocità dal segnale di ricarica rapida del telefono e dalla potenza di picco nella batteria (lenta sotto 5 W, rapida da 10 W, super rapida da 18 W). Sui Samsung, cicli, integrità, primo utilizzo e limite di carica usano Shizuku.</p>
 <script>
 var ND = 'n.d.';
 var micro = false, tMin = null, tMax = null, iMax = null;
 var samples = [], sampleKey = '';
 var el = function(id){ return document.getElementById(id); };
-var touched = false, holdUntil = 0;
-el('slider').oninput = function(){ touched = true; el('limVal').textContent = el('slider').value + '%'; };
+var touched = false, pending = null, failed = false, lastD = null;
+var peak = 0, since = 0;
+el('slider').oninput = function(){ touched = true; failed = false; drawLimit(); };
 el('apply').onclick = function(){
-  if (!window.app) return;
-  window.app.setLimit(Number(el('slider').value));
-  touched = false;
-  holdUntil = Date.now() + 8000;
+  if (!window.app || !lastD) return;
+  var v = Number(el('slider').value);
+  pending = {v: v, t: Date.now(), writes: lastD.writes};
+  touched = true;
+  failed = false;
+  window.app.setLimit(v);
+  drawLimit();
 };
 
-function chargeLimit(d){
-  // 0 = spenta, 1 e 2 = limite massimo, 3 = base (100%), 4 = durante il sonno
-  var pm = field(d.dump, 'mProtectBatteryMode'), thr = field(d.dump, 'mProtectionThreshold');
-  var text = ND, cur = null;
-  if (pm === 0){ text = 'Nessuno'; cur = 100; }
-  else if (pm === 3){ text = '100% (Base)'; cur = 100; }
-  else if (pm === 4) text = 'Durante il sonno';
-  else if (pm > 0 && thr > 0){ text = thr + '%'; cur = thr; }
-  el('limNow').textContent = text;
+// protect_battery: 0 spenta, 1 e 2 limite scelto, 3 base (100%), 4 durante il sonno
+function protectMode(dump){
+  var pm = field(dump, 'appProtect');
+  return pm !== null ? pm : field(dump, 'mProtectBatteryMode');
+}
+function systemLimit(dump){
+  var pm = protectMode(dump), thr = field(dump, 'appThreshold');
+  if (thr === null) thr = field(dump, 'mProtectionThreshold');
+  if (pm === 0 || pm === 3) return 100;
+  return (pm === 1 || pm === 2) && thr > 0 ? thr : null;
+}
+function limitName(v){ return v === 100 ? 'nessun limite' : v + '%'; }
+
+function drawLimit(){
+  var d = lastD;
+  if (!d) return;
+  var sys = systemLimit(d.dump), mine = d.applied > 0 ? d.applied : null;
   var can = d.samsung && d.shizuku === 'ok';
-  el('slider').disabled = !can;
-  el('apply').disabled = !can;
-  if (!touched && cur !== null && Date.now() > holdUntil){
-    el('slider').value = cur;
-    el('limVal').textContent = cur + '%';
+  if (pending){
+    var age = Date.now() - pending.t, written = d.writes !== pending.writes;
+    if (written && d.limitError) pending = null;
+    else if (written && sys === pending.v && age >= 1000){ pending = null; touched = false; }
+    else if (age > 12000){ pending = null; failed = true; }
   }
-  var msg = !d.samsung ? 'Disponibile solo sui Samsung.'
+  // Il selettore mostra la scelta dell'utente; non torna indietro da solo.
+  if (!touched && !pending){
+    var show = mine !== null ? mine : sys;
+    if (show !== null) el('slider').value = show;
+  }
+  var v = Number(el('slider').value);
+  var done = !pending && can && sys === v;
+  el('limVal').textContent = v + '%';
+  el('limNow').textContent = sys !== null ? (sys === 100 ? 'Nessuno' : sys + '%')
+    : protectMode(d.dump) === 4 ? 'Durante il sonno' : ND;
+  el('slider').disabled = !can;
+  var btn = el('apply');
+  btn.disabled = !can || !!pending;
+  btn.className = done ? 'done' : '';
+  btn.textContent = pending ? 'Applico…'
+    : done ? (v === 100 ? '✓ Nessun limite' : '✓ Limite ' + v + '% applicato')
+    : v === 100 ? 'Togli il limite' : 'Applica ' + v + '%';
+
+  var level = d.scale > 0 ? d.level * 100 / d.scale : 0;
+  el('limMsg').textContent = !d.samsung ? 'Disponibile solo sui Samsung.'
     : d.shizuku !== 'ok' ? 'Avvia Shizuku per usare il limite.'
     : d.limitError ? d.limitError
-    : Number(el('slider').value) < 80 ? 'Sotto l’80% è sperimentale: controlla che la carica si fermi davvero.'
-    : 'Resta attivo anche chiudendo l’app.';
-  el('limMsg').textContent = msg;
+    : pending ? 'Attendi qualche secondo.'
+    : failed ? 'Non confermato: riprova.'
+    : done && sys < 100 && d.plugged > 0 && d.status !== 2 && level >= sys ? 'Carica ferma: limite raggiunto.'
+    : done ? 'Resta attivo anche chiudendo l’app.'
+    : !touched && mine !== null && sys !== null ? 'Avevi applicato ' + limitName(mine) + ', ma il telefono ora riporta ' + limitName(sys) + '.'
+    : 'Non ancora applicato: tocca il tasto.';
 }
 var STATUS = {1:'Sconosciuto',2:'In carica',3:'In scarica',4:'Non in carica',5:'Carica completa'};
 var HEALTH = {1:'Sconosciuta',2:'Buona',3:'Surriscaldata',4:'Guasta',5:'Sovratensione',6:'Errore non specificato',7:'Troppo fredda'};
 var PLUG = {0:'Nessuna (a batteria)',1:'Caricatore di rete',2:'USB',4:'Wireless',8:'Dock'};
-var MODE = {1:'Normale',2:'Limitata: troppo fredda',3:'Limitata: troppo calda',4:'Protezione batteria',5:'Adattiva'};
+var LIMITED = {2:'limitata, troppo fredda', 3:'limitata, troppo calda', 4:'protezione batteria', 5:'adattiva'};
 var THERMAL = ['Normale','Leggero','Moderato','Grave','Critico','Emergenza','Spegnimento'];
 
 var SHIZUKU = {off:'Non attivo', perm:'Da autorizzare', wait:'Collegamento…', ok:'Collegato'};
@@ -133,11 +168,14 @@ function update(d){
   var first = field(d.dump, 'battery FirstUseDate');
   var firstUse = first > 20000000 ? String(first).replace(/(\d{4})(\d\d)(\d\d)/, '$3/$2/$1') : ND;
   var design = d.design > 0 ? d.design : field(d.dump, 'Estimated battery capacity');
-  chargeLimit(d);
+  lastD = d;
+  drawLimit();
 
   // Corrente dell'ultimo minuto; si riparte se cambia lo stato di carica.
   var now = Date.now(), key = d.status + '/' + d.plugged;
-  if (key !== sampleKey){ samples = []; sampleKey = key; }
+  if (key !== sampleKey){ samples = []; sampleKey = key; peak = 0; since = now; }
+  // Picco di potenza in carica; sui Samsung la corrente negativa vuol dire che sta scaricando.
+  if (d.status === 2 && watt !== null && !(d.samsung && d.inow < 0)) peak = Math.max(peak, watt);
   if (inow !== null) samples.push({t: now, v: inow});
   samples = samples.filter(function(x){ return now - x.t < 60000; });
   var avg = samples.length >= 5 ? samples.reduce(function(a,x){ return a + x.v; }, 0) / samples.length : null;
@@ -185,23 +223,33 @@ function update(d){
   var plugged = d.plugged > 0;
   var maxW = plugged && maxA && maxV ? maxA * maxV : null;
 
-  // Modalità: quella di sistema, altrimenti la velocità stimata dalla potenza.
-  var mode = MODE[d.mode];
-  if (!mode){
-    if (d.status === 5) mode = 'Carica completa';
-    else if (d.status !== 2) mode = 'Non in carica';
-    else {
-      var w = Math.max(maxW || 0, avg !== null && volt !== null ? Math.abs(avg) * volt / 1000 : 0);
-      mode = !w ? ND : '≈ ' + (w <= 10 ? 'Lenta' : w < 18 ? 'Normale' : 'Rapida');
-    }
+  // Velocità: il segnale di ricarica rapida del telefono, poi la potenza di picco.
+  // Lo stato di ricarica di Android (1 = normale) non dice nulla sulla velocità.
+  var hv = !!(d.extra && d.extra.hv_charger === 'true');
+  var mode;
+  if (d.status === 5) mode = 'Carica completa';
+  else if (d.status !== 2) mode = 'Non in carica';
+  else {
+    var declared = maxW || 0;
+    if (peak >= 18) mode = '≈ Super rapida';
+    else if (peak >= 10) mode = '≈ Rapida';
+    else if (hv || declared > 7.5) mode = 'Rapida';
+    else if (now - since < 10000) mode = 'calcolo…';
+    else if (peak >= 5 || declared >= 5) mode = '≈ Normale';
+    else mode = peak || declared ? '≈ Lenta' : ND;
+    if (LIMITED[d.mode]) mode += ' · ' + LIMITED[d.mode];
   }
+  var signals = d.extra ? Object.keys(d.extra).sort()
+    .filter(function(k){ return k !== 'icon-small'; })
+    .map(function(k){ return k + ': ' + d.extra[k]; }).join('\n') : '';
 
   document.getElementById('lists').innerHTML =
     rows('Ricarica', [
       ['Stato', STATUS[d.status] || ND],
       ['Alimentazione', PLUG[d.plugged] || ND],
       ['Tempo alla carica completa', left],
-      ['Modalità di ricarica', mode]
+      ['Modalità di ricarica', mode],
+      ['Potenza di picco in carica', unit(peak > 0 ? peak : null,1,'W')]
     ]) +
     rows('Capacità e salute', [
       ['Salute', HEALTH[d.health] || ND],
@@ -223,6 +271,7 @@ function update(d){
       ['Risparmio energetico', d.saver ? 'Attivo' : 'Spento']
     ]) +
     rows('Shizuku', [['Stato', SHIZUKU[d.shizuku] || esc(d.shizuku || ND)]]) +
+    (signals ? '<div class="card"><h2>Dati grezzi (Android)</h2><pre>' + esc(signals) + '</pre></div>' : '') +
     (d.dump ? '<div class="card"><h2>Dati grezzi (Shizuku)</h2><pre>' + esc(d.dump) + '</pre></div>' : '');
 }
 </script>

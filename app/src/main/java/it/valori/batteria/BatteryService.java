@@ -8,7 +8,11 @@ import java.nio.charset.StandardCharsets;
 public class BatteryService extends IBatteryService.Stub {
 
     /** Comando fisso di lettura. */
-    private static final String SCRIPT = "dumpsys battery; "
+    private static final String SCRIPT =
+            // Il limite davvero impostato: il dumpsys può restare fermo a 80.
+            "echo \"appProtect: $(settings get global protect_battery)\"; "
+            + "echo \"appThreshold: $(settings get global battery_protection_threshold)\"; "
+            + "dumpsys battery; "
             + "for f in cycle_count battery_cycle fg_asoc charge_full charge_full_design; do "
             + "v=$(cat /sys/class/power_supply/battery/$f 2>/dev/null) && echo \"sysfs $f: $v\"; "
             + "done; true";

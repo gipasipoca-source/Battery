@@ -35,6 +35,7 @@ public class MainActivity extends Activity implements Runnable {
     private boolean binding, asked;
     private volatile long lastRead;
     private volatile String limitError = "";
+    private volatile int writes;
     private double design;
 
     private final ServiceConnection connection = new ServiceConnection() {
@@ -74,9 +75,13 @@ public class MainActivity extends Activity implements Runnable {
                 worker.execute(() -> {
                     try {
                         limitError = s.setChargeLimit(percent);
+                        if (limitError.isEmpty()) {
+                            getPreferences(MODE_PRIVATE).edit().putInt("limit", percent).apply();
+                        }
                     } catch (Exception e) {
                         limitError = "Errore: " + e.getMessage();
                     }
+                    writes++;
                     lastRead = 0;
                 });
             }
@@ -194,6 +199,15 @@ public class MainActivity extends Activity implements Runnable {
                 d.put("design", design);
                 d.put("samsung", "samsung".equalsIgnoreCase(Build.MANUFACTURER));
                 d.put("limitError", limitError);
+                d.put("applied", getPreferences(MODE_PRIVATE).getInt("limit", -1));
+                d.put("writes", writes);
+                // Tutti i segnali del telefono, compresi quelli privati di Samsung (es. hv_charger)
+                Bundle extras = i.getExtras();
+                JSONObject extra = new JSONObject();
+                if (extras != null) {
+                    for (String key : extras.keySet()) extra.put(key, String.valueOf(extras.get(key)));
+                }
+                d.put("extra", extra);
                 String shizukuState = shizuku();
                 d.put("shizuku", shizukuState);
                 d.put("dump", "ok".equals(shizukuState) ? dump : null);
