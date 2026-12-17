@@ -5,50 +5,83 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Batteria</title>
 <style>
-:root{color-scheme:light dark;--bg:#f2f3f7;--card:#fff;--text:#171a21;--muted:#5d6675;--label:#3a414d;--line:#e3e6ed;--foot:#636b7a;--ok:#1faa5f;--low:#d93f2b}
-@media (prefers-color-scheme:dark){:root{--bg:#0f1115;--card:#1a1e26;--text:#eef1f6;--muted:#9aa3b2;--label:#c3c9d4;--line:#2b313c;--foot:#737c8c;--ok:#3ddc84;--low:#ff6b57}}
-*{box-sizing:border-box;margin:0;padding:0}
-body{background:var(--bg);color:var(--text);font-family:sans-serif;padding:16px}
-.card{background:var(--card);border-radius:18px;padding:18px;margin-bottom:14px}
-#pct{font-size:64px;font-weight:700;line-height:1}
-#state{color:var(--muted);margin-top:6px}
-.bar{height:10px;background:var(--line);border-radius:5px;margin-top:14px;overflow:hidden}
-#fill{height:100%;width:0;background:var(--ok)}
-.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}
-.tile{background:var(--card);border-radius:16px;padding:14px}
-.tile span,h2{color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.06em}
+:root{color-scheme:light dark;--bg:#f2f2f4;--card:#fcfcfe;--text:#0b0b0d;--muted:#6b6b74;--label:#33333a;--line:#e9e9ed;--edge:rgba(255,255,255,.9);--glass:rgba(250,250,253,.92);--sel:rgba(0,0,0,.07);--track:#e3e3e8;--accent:#0a6cff;--ok:#179a58;--okSoft:rgba(23,154,88,.14);--low:#d93f2b}
+@media (prefers-color-scheme:dark){:root{--bg:#000;--card:#17171a;--text:#fafaff;--muted:#9b9ba4;--label:#d2d2d9;--line:#29292e;--edge:rgba(255,255,255,.06);--glass:rgba(36,36,41,.93);--sel:rgba(255,255,255,.13);--track:#2d2d33;--accent:#3e91ff;--ok:#3ddc84;--okSoft:rgba(61,220,132,.17);--low:#ff6b57}}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{background:var(--bg);color:var(--text);font-family:system-ui,sans-serif;padding:0 14px 116px}
+h1{font-size:34px;font-weight:700;padding:44px 10px 22px}
+#bar{position:fixed;top:0;left:0;right:0;z-index:2;padding:16px 24px 14px;font-size:19px;font-weight:700;background:var(--glass);-webkit-backdrop-filter:blur(22px) saturate(1.6);backdrop-filter:blur(22px) saturate(1.6);opacity:0;pointer-events:none;transition:opacity .2s}
+body.scrolled #bar{opacity:1}
+section{display:none}
+section.on{display:block}
+.card{background:var(--card);border-radius:28px;padding:6px 22px;margin-bottom:14px;box-shadow:inset 0 0 0 1px var(--edge),0 2px 12px rgba(0,0,0,.04)}
+.pad{padding:22px}
+h2{color:var(--muted);font-size:14px;font-weight:700;padding:8px 22px 9px}
+#pct{font-size:72px;font-weight:600;line-height:1;letter-spacing:-.02em}
+#state{color:var(--muted);margin-top:8px;font-size:15px}
+.track{height:20px;background:var(--track);border-radius:10px;margin-top:20px;overflow:hidden}
+#fill{height:100%;width:0;border-radius:10px;background:var(--ok);transition:width .4s}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px}
+.tile{background:var(--card);border-radius:28px;padding:18px 20px;box-shadow:inset 0 0 0 1px var(--edge),0 2px 12px rgba(0,0,0,.04)}
+.tile span{color:var(--muted);font-size:13px;font-weight:600}
 .tile b{display:block;font-size:24px;margin-top:6px}
-h2{margin-bottom:4px;font-weight:600}
-.row{display:flex;justify-content:space-between;gap:12px;padding:11px 0;border-top:1px solid var(--line)}
-.row:first-of-type{border-top:0}
+.row{display:flex;justify-content:space-between;align-items:center;gap:14px;padding:16px 0;border-top:1px solid var(--line);font-size:15px}
+.row:first-child{border-top:0}
 .row span{color:var(--label)}
-.row b{text-align:right}
-#limVal{font-size:32px;font-weight:700;text-align:center;margin-top:8px}
-input[type=range]{width:100%;margin:12px 0;accent-color:var(--ok)}
-button{width:100%;padding:13px;border:0;border-radius:12px;background:var(--ok);color:#08130c;font-size:16px;font-weight:700}
-button.done{background:transparent;color:var(--ok);box-shadow:inset 0 0 0 2px var(--ok)}
-button:disabled,input:disabled{opacity:.4}
-#limMsg{margin-top:8px}
-p{color:var(--foot);font-size:12px;line-height:1.5}
+.row b{text-align:right;color:var(--accent);font-weight:600}
+#limVal{font-size:56px;font-weight:600;text-align:center;margin-top:14px}
+#slider{-webkit-appearance:none;appearance:none;display:block;width:100%;height:40px;margin:18px 0 8px;border-radius:20px;outline:0;background:linear-gradient(to right,var(--accent) calc(20px + (100% - 40px) * var(--f,.6)),var(--track) 0)}
+#slider::-webkit-slider-thumb{-webkit-appearance:none;width:40px;height:40px;border-radius:50%;background:#fff;border:6px solid var(--accent);box-shadow:0 2px 8px rgba(0,0,0,.25)}
+.scale{display:flex;justify-content:space-between;color:var(--muted);font-size:12px;padding:0 8px 18px}
+#apply{display:block;width:100%;height:56px;border:0;border-radius:28px;background:var(--accent);color:#fff;font:700 17px system-ui,sans-serif}
+#apply.done{background:var(--okSoft);color:var(--ok)}
+#apply:disabled,#slider:disabled{opacity:.4}
+#limMsg{text-align:center;padding:12px 16px}
+p{color:var(--muted);font-size:13px;line-height:1.5}
+.foot{padding:4px 22px}
+nav{position:fixed;left:50%;bottom:16px;z-index:3;transform:translateX(-50%);display:flex;gap:4px;padding:6px;border-radius:40px;background:var(--glass);-webkit-backdrop-filter:blur(22px) saturate(1.8);backdrop-filter:blur(22px) saturate(1.8);box-shadow:0 8px 30px rgba(0,0,0,.2),inset 0 0 0 1px var(--edge)}
+nav button{display:flex;flex-direction:column;align-items:center;gap:4px;width:96px;padding:9px 0 8px;border:0;border-radius:34px;background:none;color:var(--muted);font:600 12px system-ui,sans-serif}
+nav button.on{background:var(--sel);color:var(--text)}
+nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 </style>
 </head>
 <body>
-<div class="card">
-  <div id="pct">--</div>
-  <div id="state">Lettura in corso…</div>
-  <div class="bar"><div id="fill"></div></div>
-</div>
-<div class="grid" id="tiles"></div>
-<div class="card">
-  <h2>Limite di carica</h2>
-  <div class="row"><span>Attivo ora</span><b id="limNow">n.d.</b></div>
-  <div id="limVal">80%</div>
-  <input type="range" id="slider" min="50" max="100" step="5" value="80" disabled aria-label="Limite di carica">
+<header id="bar">Batteria</header>
+<h1 id="title">Batteria</h1>
+
+<section class="on" id="t-stato">
+  <div class="card pad">
+    <div id="pct">--</div>
+    <div id="state">Lettura in corso…</div>
+    <div class="track"><div id="fill"></div></div>
+  </div>
+  <div class="grid" id="tiles"></div>
+  <div id="list-stato"></div>
+</section>
+
+<section id="t-limite">
+  <div class="card">
+    <div class="row"><span>Attivo ora</span><b id="limNow">n.d.</b></div>
+  </div>
+  <div class="card">
+    <div id="limVal">80%</div>
+    <input type="range" id="slider" min="50" max="100" step="5" value="80" disabled aria-label="Limite di carica">
+    <div class="scale"><span>50%</span><span>100%</span></div>
+  </div>
   <button id="apply" disabled>Applica</button>
   <p id="limMsg"></p>
-</div>
-<div id="lists"></div>
-<p>Aggiornamento ogni secondo. «n.d.» = dato non fornito da questo telefono. La capacità piena è una stima (carica residua ÷ percentuale). I minimi e massimi valgono dall'apertura dell'app. «≈» indica un valore calcolato dall'app: corrente media e tempo di ricarica sull'ultimo minuto; la velocità dal segnale di ricarica rapida del telefono e dalla potenza di picco nella batteria (lenta sotto 5 W, rapida da 10 W, super rapida da 18 W). Sui Samsung, cicli, integrità, primo utilizzo e limite di carica usano Shizuku.</p>
+</section>
+
+<section id="t-dettagli">
+  <div id="list-dettagli"></div>
+  <p class="foot">Aggiornamento ogni secondo. «n.d.» = dato non fornito da questo telefono. La capacità piena è una stima (carica residua ÷ percentuale). I minimi e massimi valgono dall'apertura dell'app. «≈» indica un valore calcolato dall'app: corrente media e tempo di ricarica sull'ultimo minuto; la velocità dal segnale di ricarica rapida del telefono e dalla potenza di picco nella batteria (lenta sotto 5 W, rapida da 10 W, super rapida da 18 W). Sui Samsung, cicli, integrità, primo utilizzo e limite di carica usano Shizuku.</p>
+</section>
+
+<nav>
+  <button class="on" data-tab="stato" data-title="Batteria"><svg viewBox="0 0 24 24"><rect x="2" y="7" width="17" height="10" rx="3"/><path d="M22 11v2"/></svg>Stato</button>
+  <button data-tab="limite" data-title="Limite di carica"><svg viewBox="0 0 24 24"><path d="M4 8h9M19 8h1M4 16h1M11 16h9"/><circle cx="16" cy="8" r="2.5"/><circle cx="8" cy="16" r="2.5"/></svg>Limite</button>
+  <button data-tab="dettagli" data-title="Dettagli"><svg viewBox="0 0 24 24"><path d="M9 7h11M9 12h11M9 17h11M4 7h.01M4 12h.01M4 17h.01"/></svg>Dettagli</button>
+</nav>
 <script>
 var ND = 'n.d.';
 var micro = false, tMin = null, tMax = null, iMax = null;
@@ -56,6 +89,18 @@ var samples = [], sampleKey = '';
 var el = function(id){ return document.getElementById(id); };
 var touched = false, pending = null, failed = false, lastD = null;
 var peak = 0, since = 0;
+
+// Barra in basso: ogni scheda ha il suo titolo grande.
+var tabs = [].slice.call(document.querySelectorAll('nav button'));
+tabs.forEach(function(b){
+  b.onclick = function(){
+    tabs.forEach(function(x){ x.classList.toggle('on', x === b); });
+    [].forEach.call(document.querySelectorAll('section'), function(x){ x.classList.toggle('on', x.id === 't-' + b.dataset.tab); });
+    el('title').textContent = el('bar').textContent = b.dataset.title;
+    window.scrollTo(0, 0);
+  };
+});
+window.onscroll = function(){ document.body.classList.toggle('scrolled', window.scrollY > 60); };
 el('slider').oninput = function(){ touched = true; failed = false; drawLimit(); };
 el('apply').onclick = function(){
   if (!window.app || !lastD) return;
@@ -99,6 +144,7 @@ function drawLimit(){
   var v = Number(el('slider').value);
   var done = !pending && can && sys === v;
   el('limVal').textContent = v + '%';
+  el('slider').style.setProperty('--f', (v - 50) / 50);
   el('limNow').textContent = sys !== null ? (sys === 100 ? 'Nessuno' : sys + '%')
     : protectMode(d.dump) === 4 ? 'Durante il sonno' : ND;
   el('slider').disabled = !can;
@@ -142,7 +188,7 @@ function duration(ms){
   return h ? h + ' h ' + (m % 60) + ' min' : m + ' min';
 }
 function rows(title, list){
-  return '<div class="card"><h2>' + title + '</h2>' + list.map(function(r){
+  return '<h2>' + title + '</h2><div class="card">' + list.map(function(r){
     return '<div class="row"><span>' + r[0] + '</span><b>' + r[1] + '</b></div>';
   }).join('') + '</div>';
 }
@@ -239,14 +285,15 @@ function update(d){
     if (LIMITED[d.mode]) mode += ' · ' + LIMITED[d.mode];
   }
 
-  document.getElementById('lists').innerHTML =
+  el('list-stato').innerHTML =
     rows('Ricarica', [
       ['Stato', STATUS[d.status] || ND],
       ['Alimentazione', PLUG[d.plugged] || ND],
       ['Tempo alla carica completa', left],
       ['Modalità di ricarica', mode],
       ['Potenza di picco in carica', unit(peak > 0 ? peak : null,1,'W')]
-    ]) +
+    ]);
+  el('list-dettagli').innerHTML =
     rows('Capacità e salute', [
       ['Salute', HEALTH[d.health] || ND],
       ['Tecnologia', d.tech && d.tech !== 'null' ? esc(d.tech) : ND],
