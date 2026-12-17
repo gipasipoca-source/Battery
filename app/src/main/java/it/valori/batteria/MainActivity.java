@@ -85,6 +85,14 @@ public class MainActivity extends Activity implements Runnable {
                     lastRead = 0;
                 });
             }
+
+            /** Ultimi valori letti con Shizuku, da mostrare nel widget. -1 = non disponibile. */
+            @JavascriptInterface
+            public void cache(int cycles, int health, int limit) {
+                getSharedPreferences(BatteryWidget.PREFS, MODE_PRIVATE).edit()
+                        .putInt("cycles", cycles).putInt("health", health).putInt("limit", limit).apply();
+                BatteryWidget.updateAll(MainActivity.this);
+            }
         }, "app");
         web.loadUrl("file:///android_asset/index.html");
         setContentView(web);
@@ -99,6 +107,8 @@ public class MainActivity extends Activity implements Runnable {
     @Override
     protected void onPause() {
         web.removeCallbacks(this);
+        BatteryWidget.updateAll(this);
+        BatteryWidget.schedule(this);
         super.onPause();
     }
 

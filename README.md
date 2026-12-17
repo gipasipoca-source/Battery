@@ -15,3 +15,6 @@ Il segreto `KEYSTORE_B64` contiene la chiave di firma. Senza, l'APK usa una firm
 
 ## Compilare con Android Studio
 Apri la cartella, attendi la sincronizzazione e premi **Run**.
+
+## Widget
+Widget 4×2: tieni premuto sulla Home, Widget, Batteria. L'icona con i cursori regola l'opacità dello sfondo; la sfocatura è quella di One UI Home.

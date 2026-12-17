@@ -1,0 +1,13 @@
+<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:minWidth="250dp" android:minHeight="110dp"
+    android:targetCellWidth="4" android:targetCellHeight="2"
+    android:resizeMode="horizontal|vertical"
+    android:updatePeriodMillis="1800000"
+    android:initialLayout="@layout/widget_battery"
+    android:previewLayout="@layout/widget_battery"
+    android:widgetCategory="home_screen"
+    android:configure="it.valori.batteria.WidgetSettingsActivity"
+    android:widgetFeatures="reconfigurable|configuration_optional"
+    app:widgetStyle="colorful"
+    app:widgetSize="medium" />

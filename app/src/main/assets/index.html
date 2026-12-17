@@ -86,7 +86,7 @@ var micro = false, tMin = null, tMax = null, iMax = null;
 var samples = [], sampleKey = '';
 var el = function(id){ return document.getElementById(id); };
 var touched = false, pending = null, failed = false, lastD = null;
-var peak = 0, since = 0;
+var peak = 0, since = 0, cached = '';
 
 // Barra in basso: ogni scheda ha il suo titolo grande.
 var tabs = [].slice.call(document.querySelectorAll('nav button'));
@@ -241,6 +241,13 @@ function update(d){
   if (!(kernel > 0)) kernel = field(d.dump, 'sysfs cycle_count');
   var cycles = d.cycles > 0 ? d.cycles : usage > 0 ? Math.floor(usage / 100) : kernel > 0 ? kernel : ND;
   var asoc = field(d.dump, 'mSavedBatteryAsoc');
+
+  // Il widget non parla con Shizuku: gli si passano gli ultimi valori letti.
+  var lim = systemLimit(d.dump);
+  if (d.dump && window.app && window.app.cache){
+    var c = [typeof cycles === 'number' ? cycles : -1, asoc > 0 && asoc <= 120 ? asoc : -1, lim === null ? -1 : lim];
+    if (String(c) !== cached){ cached = String(c); window.app.cache(c[0], c[1], c[2]); }
+  }
 
   if (temp !== null){
     tMin = tMin === null ? temp : Math.min(tMin, temp);

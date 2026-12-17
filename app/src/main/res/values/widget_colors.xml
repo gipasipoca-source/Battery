@@ -1,0 +1,5 @@
+<resources>
+    <color name="widget_text">#0B0B0D</color>
+    <color name="widget_muted">#4E4E57</color>
+    <color name="widget_ok">#179A58</color>
+</resources>

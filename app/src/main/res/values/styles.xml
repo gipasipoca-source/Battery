@@ -6,4 +6,9 @@
         <item name="android:windowLightStatusBar">true</item>
         <item name="android:windowLightNavigationBar">true</item>
     </style>
+    <!-- Finestra sopra la Home, senza oscurarla: il widget si vede cambiare -->
+    <style name="WidgetSettings" parent="@android:style/Theme.DeviceDefault.Light.Dialog">
+        <item name="android:backgroundDimEnabled">false</item>
+        <item name="android:windowNoTitle">true</item>
+    </style>
 </resources>
