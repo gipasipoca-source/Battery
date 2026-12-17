@@ -201,13 +201,9 @@ public class MainActivity extends Activity implements Runnable {
                 d.put("limitError", limitError);
                 d.put("applied", getPreferences(MODE_PRIVATE).getInt("limit", -1));
                 d.put("writes", writes);
-                // Tutti i segnali del telefono, compresi quelli privati di Samsung (es. hv_charger)
+                // Segnale privato di Samsung: caricatore rapido riconosciuto
                 Bundle extras = i.getExtras();
-                JSONObject extra = new JSONObject();
-                if (extras != null) {
-                    for (String key : extras.keySet()) extra.put(key, String.valueOf(extras.get(key)));
-                }
-                d.put("extra", extra);
+                d.put("hv", extras != null && "true".equals(String.valueOf(extras.get("hv_charger"))));
                 String shizukuState = shizuku();
                 d.put("shizuku", shizukuState);
                 d.put("dump", "ok".equals(shizukuState) ? dump : null);

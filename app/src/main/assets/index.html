@@ -29,7 +29,6 @@ button{width:100%;padding:13px;border:0;border-radius:12px;background:var(--ok);
 button.done{background:transparent;color:var(--ok);box-shadow:inset 0 0 0 2px var(--ok)}
 button:disabled,input:disabled{opacity:.4}
 #limMsg{margin-top:8px}
-pre{margin-top:8px;font-size:11px;line-height:1.5;white-space:pre-wrap;word-break:break-word;color:var(--label)}
 p{color:var(--foot);font-size:12px;line-height:1.5}
 </style>
 </head>
@@ -225,7 +224,7 @@ function update(d){
 
   // Velocità: il segnale di ricarica rapida del telefono, poi la potenza di picco.
   // Lo stato di ricarica di Android (1 = normale) non dice nulla sulla velocità.
-  var hv = !!(d.extra && d.extra.hv_charger === 'true');
+  var hv = d.hv === true;
   var mode;
   if (d.status === 5) mode = 'Carica completa';
   else if (d.status !== 2) mode = 'Non in carica';
@@ -239,9 +238,6 @@ function update(d){
     else mode = peak || declared ? '≈ Lenta' : ND;
     if (LIMITED[d.mode]) mode += ' · ' + LIMITED[d.mode];
   }
-  var signals = d.extra ? Object.keys(d.extra).sort()
-    .filter(function(k){ return k !== 'icon-small'; })
-    .map(function(k){ return k + ': ' + d.extra[k]; }).join('\n') : '';
 
   document.getElementById('lists').innerHTML =
     rows('Ricarica', [
@@ -270,9 +266,7 @@ function update(d){
       ['Stato termico del telefono', THERMAL[d.thermal] || ND],
       ['Risparmio energetico', d.saver ? 'Attivo' : 'Spento']
     ]) +
-    rows('Shizuku', [['Stato', SHIZUKU[d.shizuku] || esc(d.shizuku || ND)]]) +
-    (signals ? '<div class="card"><h2>Dati grezzi (Android)</h2><pre>' + esc(signals) + '</pre></div>' : '') +
-    (d.dump ? '<div class="card"><h2>Dati grezzi (Shizuku)</h2><pre>' + esc(d.dump) + '</pre></div>' : '');
+    rows('Shizuku', [['Stato', SHIZUKU[d.shizuku] || esc(d.shizuku || ND)]]);
 }
 </script>
 </body>
