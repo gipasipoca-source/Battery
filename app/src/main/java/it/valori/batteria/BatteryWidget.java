@@ -141,7 +141,7 @@ public class BatteryWidget extends AppWidgetProvider {
     }
 
     /** Sfondo semitrasparente e tocchi, uguali in ogni disposizione. */
-    private static RemoteViews base(Context context, Info i, int layout, boolean gear) {
+    private static RemoteViews base(Context context, Info i, int layout) {
         RemoteViews v = new RemoteViews(context.getPackageName(), layout);
         int light = Color.argb(i.alpha, 255, 255, 255);
         int dark = Color.argb(i.alpha, 23, 23, 26);
@@ -152,15 +152,11 @@ public class BatteryWidget extends AppWidgetProvider {
         }
         v.setOnClickPendingIntent(android.R.id.background, PendingIntent.getActivity(context, 1,
                 new Intent(context, MainActivity.class), PendingIntent.FLAG_IMMUTABLE));
-        if (gear) {
-            v.setOnClickPendingIntent(R.id.w_settings, PendingIntent.getActivity(context, 2,
-                    new Intent(context, WidgetSettingsActivity.class), PendingIntent.FLAG_IMMUTABLE));
-        }
         return v;
     }
 
     private static RemoteViews mini(Context context, Info i, boolean dual) {
-        RemoteViews v = base(context, i, R.layout.widget_battery_mini, false);
+        RemoteViews v = base(context, i, R.layout.widget_battery_mini);
         Bitmap art = Gauges.render(i.level, i.charging, i.tempC, i.night, dual);
         v.setImageViewBitmap(R.id.w_gauge, art);
         v.setContentDescription(R.id.w_gauge, "Batteria " + i.level + "%"
@@ -169,7 +165,7 @@ public class BatteryWidget extends AppWidgetProvider {
     }
 
     private static RemoteViews strip(Context context, Info i) {
-        RemoteViews v = base(context, i, R.layout.widget_battery_strip, true);
+        RemoteViews v = base(context, i, R.layout.widget_battery_strip);
         v.setTextViewText(R.id.w_level, i.level + "%");
         v.setTextViewText(R.id.w_state, i.line);
         v.setProgressBar(R.id.w_bar, 100, i.level, false);
@@ -177,7 +173,7 @@ public class BatteryWidget extends AppWidgetProvider {
     }
 
     private static RemoteViews square(Context context, Info i, boolean tall) {
-        RemoteViews v = base(context, i, R.layout.widget_battery_square, true);
+        RemoteViews v = base(context, i, R.layout.widget_battery_square);
         v.setTextViewText(R.id.w_level, i.level + "%");
         v.setTextViewText(R.id.w_state, i.state);
         v.setProgressBar(R.id.w_bar, 100, i.level, false);
@@ -190,7 +186,7 @@ public class BatteryWidget extends AppWidgetProvider {
     }
 
     private static RemoteViews full(Context context, Info i, boolean big) {
-        RemoteViews v = base(context, i, R.layout.widget_battery, true);
+        RemoteViews v = base(context, i, R.layout.widget_battery);
         v.setTextViewText(R.id.w_level, i.level + "%");
         v.setTextViewText(R.id.w_state, i.state);
         v.setProgressBar(R.id.w_bar, 100, i.level, false);

@@ -50,6 +50,8 @@ public class MainActivity extends Activity implements Runnable {
     private final ExecutorService slow = Executors.newSingleThreadExecutor();
     private volatile boolean loadingUsage;
     private final Map<String, String> icons = new HashMap<>();
+    private final ExecutorService device = Executors.newSingleThreadExecutor();
+    private volatile boolean loadingDevice;
 
     private final ServiceConnection connection = new ServiceConnection() {
         @Override
@@ -117,6 +119,39 @@ public class MainActivity extends Activity implements Runnable {
                     final String answer = json;
                     web.post(() -> web.evaluateJavascript("window.showUsage && showUsage(" + answer + ")", null));
                 });
+            }
+
+            /** Informazioni sul telefono; la risposta arriva a showDevice() nella pagina. */
+            @JavascriptInterface
+            public void loadDevice() {
+                if (loadingDevice) return;
+                loadingDevice = true;
+                device.execute(() -> {
+                    String json;
+                    try {
+                        json = DeviceInfo.collect(MainActivity.this).toString();
+                    } catch (Exception e) {
+                        json = "{\"error\":" + JSONObject.quote(String.valueOf(e)) + "}";
+                    } finally {
+                        loadingDevice = false;
+                    }
+                    final String answer = json;
+                    web.post(() -> web.evaluateJavascript("window.showDevice && showDevice(" + answer + ")", null));
+                });
+            }
+
+            /** Opacità dello sfondo del widget, 0–100. */
+            @JavascriptInterface
+            public int getOpacity() {
+                return getSharedPreferences(BatteryWidget.PREFS, MODE_PRIVATE)
+                        .getInt("opacity", BatteryWidget.DEFAULT_OPACITY);
+            }
+
+            @JavascriptInterface
+            public void setOpacity(int percent) {
+                getSharedPreferences(BatteryWidget.PREFS, MODE_PRIVATE).edit()
+                        .putInt("opacity", Math.max(0, Math.min(100, percent))).apply();
+                BatteryWidget.updateAll(MainActivity.this);
             }
 
             /** Ultimi valori letti con Shizuku, da mostrare nel widget. -1 = non disponibile. */
@@ -247,6 +282,7 @@ public class MainActivity extends Activity implements Runnable {
         }
         worker.shutdown();
         slow.shutdown();
+        device.shutdown();
         super.onDestroy();
     }
 

@@ -16,9 +16,6 @@
         <TextView android:id="@+id/w_state" android:layout_width="0dp" android:layout_height="wrap_content"
             android:layout_marginStart="12dp" android:layout_weight="1" android:maxLines="2"
             android:text="Batteria" android:textColor="@color/widget_muted" android:textSize="13sp" />
-        <ImageView android:id="@+id/w_settings" android:layout_width="36dp" android:layout_height="36dp"
-            android:contentDescription="Sfondo del widget" android:padding="7dp"
-            android:src="@drawable/ic_widget_settings" />
     </LinearLayout>
 
     <ProgressBar android:id="@+id/w_bar" style="?android:attr/progressBarStyleHorizontal"
