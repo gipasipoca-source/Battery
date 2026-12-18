@@ -65,6 +65,9 @@ final class Gauges {
             Matrix m = new Matrix();
             m.setRotate(126, cx, cy);
             g.setLocalMatrix(m);
+            // Con un gradiente l'opacità del pennello si applica ai colori: va tolta
+            // (altrimenti l'arco colorato prende la trasparenza della traccia grigia).
+            arc.setColor(0xFF000000);
             arc.setShader(g);
             c.drawArc(oval, 135, Math.max(sweep, 1f), false, arc);
             arc.setShader(null);
