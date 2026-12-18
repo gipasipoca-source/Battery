@@ -26,6 +26,30 @@ public class BatteryService extends IBatteryService.Stub {
         return shell(SCRIPT) + design;
     }
 
+    /** Comandi fissi: statistiche di Android dall'ultima carica, riassunte qui. */
+    @Override
+    public String readUsage() {
+        try {
+            UsageParser parser = new UsageParser();
+            feed("dumpsys -t 60 batterystats -c --charged", parser, false);
+            if (!parser.hasApps()) feed("dumpsys -t 60 batterystats --charged", parser, true);
+            return parser.result(System.currentTimeMillis());
+        } catch (Exception e) {
+            return "err," + e;
+        }
+    }
+
+    private static void feed(String command, UsageParser parser, boolean text) throws Exception {
+        Process p = new ProcessBuilder("sh", "-c", command).redirectErrorStream(true).start();
+        try (BufferedReader r = new BufferedReader(
+                new InputStreamReader(p.getInputStream(), StandardCharsets.UTF_8))) {
+            if (text) parser.feedText(r);
+            else parser.feedCheckin(r);
+        } finally {
+            p.destroy();
+        }
+    }
+
     /** Limite di carica della protezione batteria Samsung. 100 = nessun limite. */
     @Override
     public String setChargeLimit(int percent) {

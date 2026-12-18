@@ -14,11 +14,18 @@ import android.graphics.Color;
 import android.os.BatteryManager;
 import android.os.Build;
 import android.os.SystemClock;
+import android.util.SizeF;
+import android.util.TypedValue;
 import android.widget.RemoteViews;
 
+import java.util.LinkedHashMap;
 import java.util.Locale;
+import java.util.Map;
 
-/** Widget 4×2. Lo sfondo semitrasparente viene sfocato da One UI Home. */
+/**
+ * Widget ridimensionabile a qualsiasi misura: da Android 12 il telefono sceglie da solo la
+ * disposizione adatta alla dimensione. Lo sfondo semitrasparente viene sfocato da One UI Home.
+ */
 public class BatteryWidget extends AppWidgetProvider {
     private static final String REFRESH = "it.valori.batteria.WIDGET_REFRESH";
     static final String PREFS = "widget";
@@ -65,8 +72,16 @@ public class BatteryWidget extends AppWidgetProvider {
         AppWidgetManager.getInstance(context).updateAppWidget(ids, views(context));
     }
 
-    private static RemoteViews views(Context context) {
-        RemoteViews v = new RemoteViews(context.getPackageName(), R.layout.widget_battery);
+    /** I valori da mostrare, uguali per tutte le disposizioni. */
+    private static final class Info {
+        int level, alpha;
+        boolean night;
+        String state = "Batteria", line = "Batteria";
+        String temp = "–", limit = "–", cycles = "–", health = "–";
+    }
+
+    private static Info info(Context context) {
+        Info i = new Info();
         SharedPreferences prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
         int limit = prefs.getInt("limit", -1);
         int cycles = prefs.getInt("cycles", -1);
@@ -76,48 +91,118 @@ public class BatteryWidget extends AppWidgetProvider {
                 .registerReceiver(null, new IntentFilter(Intent.ACTION_BATTERY_CHANGED));
         if (b != null) {
             int scale = b.getIntExtra(BatteryManager.EXTRA_SCALE, 100);
-            int level = scale > 0 ? b.getIntExtra(BatteryManager.EXTRA_LEVEL, 0) * 100 / scale : 0;
+            i.level = scale > 0 ? b.getIntExtra(BatteryManager.EXTRA_LEVEL, 0) * 100 / scale : 0;
             int status = b.getIntExtra(BatteryManager.EXTRA_STATUS, -1);
             boolean plugged = b.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0) > 0;
-
-            String state;
             if (status == BatteryManager.BATTERY_STATUS_FULL) {
-                state = "Carica completa";
+                i.state = "Carica completa";
             } else if (status == BatteryManager.BATTERY_STATUS_CHARGING) {
                 long eta = context.getSystemService(BatteryManager.class).computeChargeTimeRemaining();
-                state = eta > 0 ? "In carica\n" + duration(eta) + " rimanenti" : "In carica";
-            } else if (plugged && limit > 0 && limit < 100 && level >= limit) {
-                state = "Fermo al limite";
+                i.state = eta > 0 ? "In carica\n" + duration(eta) + " rimanenti" : "In carica";
+            } else if (plugged && limit > 0 && limit < 100 && i.level >= limit) {
+                i.state = "Fermo al limite";
             } else {
-                state = plugged ? "Non in carica" : "In scarica";
+                i.state = plugged ? "Non in carica" : "In scarica";
             }
-
-            v.setTextViewText(R.id.w_level, level + "%");
-            v.setTextViewText(R.id.w_state, state);
-            v.setProgressBar(R.id.w_bar, 100, level, false);
-            v.setTextViewText(R.id.w_temp, String.format(Locale.ITALY, "%.1f°",
-                    b.getIntExtra(BatteryManager.EXTRA_TEMPERATURE, 0) / 10f));
+            i.line = i.state.replace("\n", " · ");
+            i.temp = String.format(Locale.ITALY, "%.1f°",
+                    b.getIntExtra(BatteryManager.EXTRA_TEMPERATURE, 0) / 10f);
         }
-        v.setTextViewText(R.id.w_limit, limit <= 0 ? "–" : limit == 100 ? "No" : limit + "%");
-        v.setTextViewText(R.id.w_cycles, cycles > 0 ? String.valueOf(cycles) : "–");
-        v.setTextViewText(R.id.w_health, health > 0 ? health + "%" : "–");
+        i.limit = limit <= 0 ? "–" : limit == 100 ? "No" : limit + "%";
+        i.cycles = cycles > 0 ? String.valueOf(cycles) : "–";
+        i.health = health > 0 ? health + "%" : "–";
 
         // Opacità 0–100 → alfa 1–254: fuori da questo intervallo One UI non sfoca.
-        int alpha = 1 + Math.round(prefs.getInt("opacity", DEFAULT_OPACITY) * 253 / 100f);
-        int light = Color.argb(alpha, 255, 255, 255);
-        int dark = Color.argb(alpha, 23, 23, 26);
+        i.alpha = 1 + Math.round(prefs.getInt("opacity", DEFAULT_OPACITY) * 253 / 100f);
+        i.night = (context.getResources().getConfiguration().uiMode
+                & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
+        return i;
+    }
+
+    private static RemoteViews views(Context context) {
+        Info i = info(context);
+        if (Build.VERSION.SDK_INT >= 31) {
+            // Misure in dp: il telefono usa la disposizione più grande che ci sta.
+            Map<SizeF, RemoteViews> map = new LinkedHashMap<>();
+            map.put(new SizeF(40, 40), mini(context, i));
+            map.put(new SizeF(200, 40), strip(context, i));
+            map.put(new SizeF(100, 150), square(context, i, false));
+            map.put(new SizeF(100, 210), square(context, i, true));
+            map.put(new SizeF(200, 112), full(context, i, false));
+            map.put(new SizeF(200, 230), full(context, i, true));
+            return new RemoteViews(map);
+        }
+        return full(context, i, false);
+    }
+
+    /** Sfondo semitrasparente e tocchi, uguali in ogni disposizione. */
+    private static RemoteViews base(Context context, Info i, int layout, boolean gear) {
+        RemoteViews v = new RemoteViews(context.getPackageName(), layout);
+        int light = Color.argb(i.alpha, 255, 255, 255);
+        int dark = Color.argb(i.alpha, 23, 23, 26);
         if (Build.VERSION.SDK_INT >= 31) {
             v.setColorInt(android.R.id.background, "setBackgroundColor", light, dark);
         } else {
-            boolean night = (context.getResources().getConfiguration().uiMode
-                    & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
-            v.setInt(android.R.id.background, "setBackgroundColor", night ? dark : light);
+            v.setInt(android.R.id.background, "setBackgroundColor", i.night ? dark : light);
         }
-
         v.setOnClickPendingIntent(android.R.id.background, PendingIntent.getActivity(context, 1,
                 new Intent(context, MainActivity.class), PendingIntent.FLAG_IMMUTABLE));
-        v.setOnClickPendingIntent(R.id.w_settings, PendingIntent.getActivity(context, 2,
-                new Intent(context, WidgetSettingsActivity.class), PendingIntent.FLAG_IMMUTABLE));
+        if (gear) {
+            v.setOnClickPendingIntent(R.id.w_settings, PendingIntent.getActivity(context, 2,
+                    new Intent(context, WidgetSettingsActivity.class), PendingIntent.FLAG_IMMUTABLE));
+        }
+        return v;
+    }
+
+    private static RemoteViews mini(Context context, Info i) {
+        RemoteViews v = base(context, i, R.layout.widget_battery_mini, false);
+        v.setTextViewText(R.id.w_level, i.level + "%");
+        v.setProgressBar(R.id.w_bar, 100, i.level, false);
+        return v;
+    }
+
+    private static RemoteViews strip(Context context, Info i) {
+        RemoteViews v = base(context, i, R.layout.widget_battery_strip, true);
+        v.setTextViewText(R.id.w_level, i.level + "%");
+        v.setTextViewText(R.id.w_state, i.line);
+        v.setProgressBar(R.id.w_bar, 100, i.level, false);
+        return v;
+    }
+
+    private static RemoteViews square(Context context, Info i, boolean tall) {
+        RemoteViews v = base(context, i, R.layout.widget_battery_square, true);
+        v.setTextViewText(R.id.w_level, i.level + "%");
+        v.setTextViewText(R.id.w_state, i.state);
+        v.setProgressBar(R.id.w_bar, 100, i.level, false);
+        v.setTextViewText(R.id.w_temp, i.temp);
+        v.setTextViewText(R.id.w_limit, i.limit);
+        v.setTextViewText(R.id.w_cycles, i.cycles);
+        v.setTextViewText(R.id.w_health, i.health);
+        if (tall) v.setViewVisibility(R.id.w_row2, android.view.View.VISIBLE);
+        return v;
+    }
+
+    private static RemoteViews full(Context context, Info i, boolean big) {
+        RemoteViews v = base(context, i, R.layout.widget_battery, true);
+        v.setTextViewText(R.id.w_level, i.level + "%");
+        v.setTextViewText(R.id.w_state, i.state);
+        v.setProgressBar(R.id.w_bar, 100, i.level, false);
+        v.setTextViewText(R.id.w_temp, i.temp);
+        v.setTextViewText(R.id.w_limit, i.limit);
+        v.setTextViewText(R.id.w_cycles, i.cycles);
+        v.setTextViewText(R.id.w_health, i.health);
+        if (big) {
+            // Widget grande: testi e barra più grandi.
+            v.setTextViewTextSize(R.id.w_level, TypedValue.COMPLEX_UNIT_SP, 56);
+            v.setTextViewTextSize(R.id.w_state, TypedValue.COMPLEX_UNIT_SP, 16);
+            for (int id : new int[]{R.id.w_temp, R.id.w_limit, R.id.w_cycles, R.id.w_health}) {
+                v.setTextViewTextSize(id, TypedValue.COMPLEX_UNIT_SP, 22);
+            }
+            for (int id : new int[]{R.id.w_k_temp, R.id.w_k_limit, R.id.w_k_cycles, R.id.w_k_health}) {
+                v.setTextViewTextSize(id, TypedValue.COMPLEX_UNIT_SP, 13);
+            }
+            v.setViewLayoutHeight(R.id.w_bar, 16, TypedValue.COMPLEX_UNIT_DIP);
+        }
         return v;
     }
 

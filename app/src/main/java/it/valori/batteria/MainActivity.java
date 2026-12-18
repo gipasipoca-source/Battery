@@ -5,19 +5,28 @@ import android.content.ComponentName;
 import android.content.Intent;
 import android.content.IntentFilter;
 import android.content.ServiceConnection;
+import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageManager;
+import android.graphics.Bitmap;
+import android.graphics.Canvas;
+import android.graphics.drawable.Drawable;
 import android.os.BatteryManager;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.IBinder;
 import android.os.PowerManager;
 import android.os.SystemClock;
+import android.util.Base64;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebView;
 
+import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
 
+import java.io.ByteArrayOutputStream;
+import java.util.HashMap;
+import java.util.Map;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
@@ -37,6 +46,10 @@ public class MainActivity extends Activity implements Runnable {
     private volatile String limitError = "";
     private volatile int writes;
     private double design;
+    // I consumi per app sono lenti da leggere: hanno un thread tutto loro.
+    private final ExecutorService slow = Executors.newSingleThreadExecutor();
+    private volatile boolean loadingUsage;
+    private final Map<String, String> icons = new HashMap<>();
 
     private final ServiceConnection connection = new ServiceConnection() {
         @Override
@@ -86,6 +99,26 @@ public class MainActivity extends Activity implements Runnable {
                 });
             }
 
+            /** Legge grafico e consumi; la risposta arriva a showUsage() nella pagina. */
+            @JavascriptInterface
+            public void loadUsage() {
+                if (loadingUsage) return;
+                loadingUsage = true;
+                slow.execute(() -> {
+                    String json = "null";
+                    try {
+                        IBatteryService s = service;
+                        if (s != null) json = usageJson(s.readUsage()).toString();
+                    } catch (Exception e) {
+                        json = "{\"error\":" + JSONObject.quote(String.valueOf(e.getMessage())) + "}";
+                    } finally {
+                        loadingUsage = false;
+                    }
+                    final String answer = json;
+                    web.post(() -> web.evaluateJavascript("window.showUsage && showUsage(" + answer + ")", null));
+                });
+            }
+
             /** Ultimi valori letti con Shizuku, da mostrare nel widget. -1 = non disponibile. */
             @JavascriptInterface
             public void cache(int cycles, int health, int limit) {
@@ -112,6 +145,88 @@ public class MainActivity extends Activity implements Runnable {
         super.onPause();
     }
 
+    /** Trasforma le righe di UsageParser in JSON, aggiungendo nome e icona delle app. */
+    private JSONObject usageJson(String text) throws JSONException {
+        JSONObject o = new JSONObject();
+        JSONArray history = new JSONArray();
+        JSONArray apps = new JSONArray();
+        for (String line : text.split("\n")) {
+            String[] f = line.split(",", 4);
+            switch (f[0]) {
+                case "cap":
+                    o.put("cap", Double.parseDouble(f[1]));
+                    break;
+                case "since":
+                    o.put("since", Long.parseLong(f[1]));
+                    break;
+                case "h":
+                    history.put(new JSONArray().put(Long.parseLong(f[1]))
+                            .put(Integer.parseInt(f[2])).put(Integer.parseInt(f[3])));
+                    break;
+                case "u":
+                    apps.put(app(Integer.parseInt(f[1]), Double.parseDouble(f[2]), f[3]));
+                    break;
+                case "n":
+                    o.put("lines", Long.parseLong(f[1])).put("found", Integer.parseInt(f[2]));
+                    break;
+                case "err":
+                    o.put("error", line.substring(4));
+                    break;
+                default:
+                    break;
+            }
+        }
+        return o.put("history", history).put("apps", apps);
+    }
+
+    private JSONObject app(int uid, double mah, String pkg) throws JSONException {
+        JSONObject a = new JSONObject().put("mah", mah);
+        // Gli uid bassi sono componenti di Android, non app.
+        if (uid < 10000) return a.put("name", systemName(uid));
+        PackageManager pm = getPackageManager();
+        if (pkg.isEmpty()) {
+            String[] all = pm.getPackagesForUid(uid);
+            if (all != null && all.length > 0) pkg = all[0];
+        }
+        if (pkg.isEmpty()) return a.put("name", "App rimossa");
+        try {
+            ApplicationInfo info = pm.getApplicationInfo(pkg, 0);
+            a.put("name", String.valueOf(info.loadLabel(pm)));
+            a.put("icon", icon(pm, info));
+        } catch (PackageManager.NameNotFoundException e) {
+            a.put("name", pkg);
+        }
+        return a;
+    }
+
+    private static String systemName(int uid) {
+        switch (uid) {
+            case 0: return "Kernel";
+            case 1000: return "Sistema Android";
+            case 1001: return "Telefono";
+            case 1002: return "Bluetooth";
+            case 1010: return "Wi-Fi";
+            case 1013: return "Multimedia";
+            case 1027: return "NFC";
+            default: return "Servizio di sistema (" + uid + ")";
+        }
+    }
+
+    private String icon(PackageManager pm, ApplicationInfo info) {
+        String cached = icons.get(info.packageName);
+        if (cached != null) return cached;
+        Drawable d = info.loadIcon(pm);
+        Bitmap b = Bitmap.createBitmap(72, 72, Bitmap.Config.ARGB_8888);
+        d.setBounds(0, 0, 72, 72);
+        d.draw(new Canvas(b));
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        b.compress(Bitmap.CompressFormat.PNG, 100, out);
+        b.recycle();
+        String data = "data:image/png;base64," + Base64.encodeToString(out.toByteArray(), Base64.NO_WRAP);
+        icons.put(info.packageName, data);
+        return data;
+    }
+
     /** Capacità di progetto in mAh (API interna di Android); 0 se non leggibile. */
     private double designCapacity() {
         try {
@@ -131,6 +246,7 @@ public class MainActivity extends Activity implements Runnable {
             // Shizuku si è fermato nel frattempo
         }
         worker.shutdown();
+        slow.shutdown();
         super.onDestroy();
     }
 
