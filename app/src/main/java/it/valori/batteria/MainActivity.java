@@ -144,6 +144,20 @@ public class MainActivity extends Activity implements Runnable {
                 });
             }
 
+            /** Apre la schermata "Informazioni applicazione" di Android per il pacchetto. */
+            @JavascriptInterface
+            public void openApp(String pkg) {
+                if (pkg == null || pkg.isEmpty()) return;
+                runOnUiThread(() -> {
+                    try {
+                        startActivity(new Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                                android.net.Uri.fromParts("package", pkg, null)));
+                    } catch (RuntimeException e) {
+                        // app non più installata o schermata non disponibile: nessuna azione
+                    }
+                });
+            }
+
             /** Aggiornamento del widget in tempo reale (servizio in primo piano). */
             @JavascriptInterface
             public boolean getLive() {
@@ -294,6 +308,7 @@ public class MainActivity extends Activity implements Runnable {
         try {
             ApplicationInfo info = pm.getApplicationInfo(pkg, 0);
             a.put("name", String.valueOf(info.loadLabel(pm)));
+            a.put("pkg", pkg);
             a.put("icon", icon(pm, info));
         } catch (PackageManager.NameNotFoundException e) {
             a.put("name", pkg);

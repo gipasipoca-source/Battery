@@ -68,6 +68,8 @@ nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stro
 .app .val{text-align:right;flex:none;min-width:56px}
 .app .val b{display:block;font-size:16px}
 .app .val span{color:var(--muted);font-size:12px}
+.app.tap{cursor:pointer;-webkit-tap-highlight-color:transparent}
+.app.tap:active{opacity:.55}
 .sub{padding:0 22px 10px}
 .msg{padding:14px 4px;text-align:center}
 </style>
@@ -608,8 +610,8 @@ function autonomy(ms){
 function sinceChange(pts){
   var n = pts.length - 1, cur = pts[n].on, i = n;
   while (i > 0 && pts[i - 1].on === cur) i--;
-  // Se nell'intervallo non c'è nessun cambio, è almeno tutto l'intervallo.
-  return i > 0 ? autonomy(pts[n].t - pts[i].t) : 'oltre ' + autonomy(pts[n].t - pts[0].t);
+  // Se nell'intervallo non c'è nessun cambio, vale tutto l'intervallo.
+  return autonomy(pts[n].t - pts[i > 0 ? i : 0].t);
 }
 
 // Grafico e riquadri: si ridisegnano spesso, senza toccare l'elenco delle app.
@@ -664,11 +666,17 @@ function drawUsage(){
     ' · totale delle app ≈ ' + num(total / base * 100, 1) + '%</p>' +
     '<div class="card">' + apps.map(function(a){
       var icon = a.icon ? '<img alt="" src="' + a.icon + '">' : '<div class="ph">' + esc((a.name || '?').charAt(0).toUpperCase()) + '</div>';
-      return '<div class="app">' + icon + '<div class="mid"><div class="nm">' + esc(a.name || 'App') + '</div>' +
+      return '<div class="app' + (a.pkg ? ' tap' : '') + '"' + (a.pkg ? ' data-pkg="' + esc(a.pkg).replace(/"/g, '&quot;') + '" role="button"' : '') + '>' + icon + '<div class="mid"><div class="nm">' + esc(a.name || 'App') + '</div>' +
         '<div class="bar"><i style="width:' + Math.max(2, a.mah / top * 100).toFixed(1) + '%"></i></div></div>' +
         '<div class="val"><b>' + pct(a.mah) + '</b><span>' + num(a.mah, a.mah < 10 ? 1 : 0) + ' mAh</span></div></div>';
     }).join('') + '</div>';
 }
+
+// Un tocco su un'app apre la sua schermata "Informazioni applicazione" di Android.
+el('cApps').addEventListener('click', function(e){
+  var row = e.target.closest ? e.target.closest('.app.tap') : null;
+  if (row && window.app && window.app.openApp) window.app.openApp(row.dataset.pkg);
+});
 
 // ---- Telefono: processore, memoria, schermo, fotocamere (dati di Android, senza Shizuku)
 var deviceAt = 0, deviceBusy = false, deviceData = null, gpu;
