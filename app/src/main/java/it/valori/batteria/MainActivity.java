@@ -169,7 +169,7 @@ public class MainActivity extends Activity implements Runnable {
                 LiveService.setEnabled(MainActivity.this, on);
             }
 
-            /** Tema scelto: "auto", "light" o "dark". */
+            /** Tema scelto: "auto", "light", "dark" o "amoled". */
             @JavascriptInterface
             public String getTheme() {
                 return Theme.get(MainActivity.this);
@@ -177,7 +177,7 @@ public class MainActivity extends Activity implements Runnable {
 
             @JavascriptInterface
             public void setTheme(String theme) {
-                if (!"auto".equals(theme) && !"light".equals(theme) && !"dark".equals(theme)) return;
+                if (!"auto".equals(theme) && !"light".equals(theme) && !"dark".equals(theme) && !"amoled".equals(theme)) return;
                 Theme.set(MainActivity.this, theme);
                 runOnUiThread(MainActivity.this::applyChrome);
                 BatteryWidget.updateAll(MainActivity.this);

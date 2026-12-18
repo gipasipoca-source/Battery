@@ -23,4 +23,4 @@ Tieni premuto sulla Home, Widget, Batteria. Si ridimensiona a qualsiasi misura: 
 La scheda Consumi mostra il grafico del livello (6, 24 o 48 ore; verde quando è collegato al caricatore o il livello sale; si aggiorna dal vivo, con il tempo prima della ricarica e da quanto è staccato) e l'elenco delle app con la percentuale di batteria usata (un tocco su un'app apre le sue «Informazioni applicazione» di Android) dall'ultima carica completa. I dati sono quelli di `dumpsys batterystats`, letti tramite Shizuku.
 
 ## Pagine e tema
-Si passa da una scheda all'altra anche con lo swipe a sinistra e a destra. In Dettagli, «Aspetto» sceglie il tema: automatico (segue Android), chiaro o scuro; la scelta vale anche per il widget.
+Si passa da una scheda all'altra anche con lo swipe a sinistra e a destra. In Dettagli, «Aspetto» sceglie il tema: automatico (segue Android), chiaro, scuro o Amoled (nero puro, per gli schermi OLED); la scelta vale anche per il widget.

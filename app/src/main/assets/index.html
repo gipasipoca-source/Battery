@@ -4,9 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Batteria</title>
-<script>try { var t0 = window.app && window.app.getTheme && window.app.getTheme(); if (t0 === 'light' || t0 === 'dark') document.documentElement.dataset.theme = t0; } catch (e) {}</script>
+<script>try { var t0 = window.app && window.app.getTheme && window.app.getTheme(); if (t0 === 'light' || t0 === 'dark' || t0 === 'amoled') document.documentElement.dataset.theme = t0; } catch (e) {}</script>
 <style>
 :root{color-scheme:light;--bg:#f2f2f4;--card:#fcfcfe;--text:#0b0b0d;--muted:#6b6b74;--label:#33333a;--line:#e9e9ed;--edge:rgba(255,255,255,.9);--glass:rgba(250,250,253,.92);--sel:rgba(0,0,0,.07);--track:#e3e3e8;--accent:#0a6cff;--ok:#179a58;--chg:#179a58;--okSoft:rgba(23,154,88,.14);--low:#d93f2b}
+:root[data-theme=amoled]{color-scheme:dark;--bg:#000;--card:#000;--text:#fafaff;--muted:#9b9ba4;--label:#d2d2d9;--line:#222227;--edge:rgba(255,255,255,.15);--glass:rgba(0,0,0,.94);--sel:rgba(255,255,255,.13);--track:#26262c;--accent:#3e91ff;--ok:#3ddc84;--chg:#2db86c;--okSoft:rgba(61,220,132,.17);--low:#ff6b57}
 :root[data-theme=dark]{color-scheme:dark;--bg:#000;--card:#17171a;--text:#fafaff;--muted:#9b9ba4;--label:#d2d2d9;--line:#29292e;--edge:rgba(255,255,255,.06);--glass:rgba(36,36,41,.93);--sel:rgba(255,255,255,.13);--track:#2d2d33;--accent:#3e91ff;--ok:#3ddc84;--chg:#2db86c;--okSoft:rgba(61,220,132,.17);--low:#ff6b57}
 @media (prefers-color-scheme:dark){:root:not([data-theme]){color-scheme:dark;--bg:#000;--card:#17171a;--text:#fafaff;--muted:#9b9ba4;--label:#d2d2d9;--line:#29292e;--edge:rgba(255,255,255,.06);--glass:rgba(36,36,41,.93);--sel:rgba(255,255,255,.13);--track:#2d2d33;--accent:#3e91ff;--ok:#3ddc84;--chg:#2db86c;--okSoft:rgba(61,220,132,.17);--low:#ff6b57}}
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
@@ -126,9 +127,9 @@ nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stro
   <h2>Aspetto</h2>
   <div class="card pad">
     <div class="seg full" id="themeSeg" style="margin-bottom:12px">
-      <button data-t="auto">Automatico</button><button data-t="light">Chiaro</button><button data-t="dark">Scuro</button>
+      <button data-t="auto">Automatico</button><button data-t="light">Chiaro</button><button data-t="dark">Scuro</button><button data-t="amoled">Amoled</button>
     </div>
-    <p>Automatico segue il tema di Android. La scelta vale anche per il widget.</p>
+    <p>Automatico segue il tema di Android. Amoled usa il nero puro, che sugli schermi OLED spegne i pixel e risparmia batteria. La scelta vale anche per il widget.</p>
   </div>
   <h2>Widget</h2>
   <div class="card pad">
@@ -750,13 +751,13 @@ window.showDevice = function(o){
   show(on);
 })();
 
-// ---- Tema: automatico (segue Android), chiaro o scuro
+// ---- Tema: automatico (segue Android), chiaro, scuro o amoled
 (function(){
   var seg = el('themeSeg'), cur = 'auto';
   try { cur = (window.app && window.app.getTheme && window.app.getTheme()) || 'auto'; } catch (x) {}
   function apply(t){
     cur = t;
-    if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t;
+    if (t === 'light' || t === 'dark' || t === 'amoled') document.documentElement.dataset.theme = t;
     else delete document.documentElement.dataset.theme;
     [].forEach.call(seg.querySelectorAll('button'), function(b){ b.classList.toggle('on', b.dataset.t === t); });
   }

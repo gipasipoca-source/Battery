@@ -89,7 +89,7 @@ public class BatteryWidget extends AppWidgetProvider {
     /** I valori da mostrare, uguali per tutte le disposizioni. */
     private static final class Info {
         int level, alpha;
-        boolean night, charging, manual;
+        boolean night, charging, manual, amoled;
         float tempC = Float.NaN;
         String state = "Batteria", line = "Batteria";
         String temp = "–", limit = "–", cycles = "–", health = "–";
@@ -133,6 +133,7 @@ public class BatteryWidget extends AppWidgetProvider {
         // Tema scelto nell'app; "automatico" segue Android.
         i.manual = !"auto".equals(Theme.get(context));
         i.night = Theme.night(context);
+        i.amoled = Theme.amoled(context);
         return i;
     }
 
@@ -158,7 +159,7 @@ public class BatteryWidget extends AppWidgetProvider {
     private static RemoteViews base(Context context, Info i, int layout) {
         RemoteViews v = new RemoteViews(context.getPackageName(), layout);
         int light = Color.argb(i.alpha, 255, 255, 255);
-        int dark = Color.argb(i.alpha, 23, 23, 26);
+        int dark = i.amoled ? Color.argb(i.alpha, 0, 0, 0) : Color.argb(i.alpha, 23, 23, 26);
         if (Build.VERSION.SDK_INT >= 31 && !i.manual) {
             // Automatico: lo sfondo cambia da solo con il tema di Android.
             v.setColorInt(android.R.id.background, "setBackgroundColor", light, dark);
