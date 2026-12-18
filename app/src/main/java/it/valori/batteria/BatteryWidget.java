@@ -10,6 +10,7 @@ import android.content.Intent;
 import android.content.IntentFilter;
 import android.content.SharedPreferences;
 import android.content.res.Configuration;
+import android.graphics.Bitmap;
 import android.graphics.Color;
 import android.os.BatteryManager;
 import android.os.Build;
@@ -75,7 +76,8 @@ public class BatteryWidget extends AppWidgetProvider {
     /** I valori da mostrare, uguali per tutte le disposizioni. */
     private static final class Info {
         int level, alpha;
-        boolean night;
+        boolean night, charging;
+        float tempC = Float.NaN;
         String state = "Batteria", line = "Batteria";
         String temp = "–", limit = "–", cycles = "–", health = "–";
     }
@@ -94,6 +96,7 @@ public class BatteryWidget extends AppWidgetProvider {
             i.level = scale > 0 ? b.getIntExtra(BatteryManager.EXTRA_LEVEL, 0) * 100 / scale : 0;
             int status = b.getIntExtra(BatteryManager.EXTRA_STATUS, -1);
             boolean plugged = b.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0) > 0;
+            i.charging = status == BatteryManager.BATTERY_STATUS_CHARGING;
             if (status == BatteryManager.BATTERY_STATUS_FULL) {
                 i.state = "Carica completa";
             } else if (status == BatteryManager.BATTERY_STATUS_CHARGING) {
@@ -105,8 +108,8 @@ public class BatteryWidget extends AppWidgetProvider {
                 i.state = plugged ? "Non in carica" : "In scarica";
             }
             i.line = i.state.replace("\n", " · ");
-            i.temp = String.format(Locale.ITALY, "%.1f°",
-                    b.getIntExtra(BatteryManager.EXTRA_TEMPERATURE, 0) / 10f);
+            i.tempC = b.getIntExtra(BatteryManager.EXTRA_TEMPERATURE, 0) / 10f;
+            i.temp = String.format(Locale.ITALY, "%.1f°", i.tempC);
         }
         i.limit = limit <= 0 ? "–" : limit == 100 ? "No" : limit + "%";
         i.cycles = cycles > 0 ? String.valueOf(cycles) : "–";
@@ -124,7 +127,9 @@ public class BatteryWidget extends AppWidgetProvider {
         if (Build.VERSION.SDK_INT >= 31) {
             // Misure in dp: il telefono usa la disposizione più grande che ci sta.
             Map<SizeF, RemoteViews> map = new LinkedHashMap<>();
-            map.put(new SizeF(40, 40), mini(context, i));
+            // Piccolo: un arco (batteria); da 2 celle in su due archi (batteria e temperatura).
+            map.put(new SizeF(40, 40), mini(context, i, false));
+            map.put(new SizeF(110, 40), mini(context, i, true));
             map.put(new SizeF(200, 40), strip(context, i));
             map.put(new SizeF(100, 150), square(context, i, false));
             map.put(new SizeF(100, 210), square(context, i, true));
@@ -154,10 +159,12 @@ public class BatteryWidget extends AppWidgetProvider {
         return v;
     }
 
-    private static RemoteViews mini(Context context, Info i) {
+    private static RemoteViews mini(Context context, Info i, boolean dual) {
         RemoteViews v = base(context, i, R.layout.widget_battery_mini, false);
-        v.setTextViewText(R.id.w_level, i.level + "%");
-        v.setProgressBar(R.id.w_bar, 100, i.level, false);
+        Bitmap art = Gauges.render(i.level, i.charging, i.tempC, i.night, dual);
+        v.setImageViewBitmap(R.id.w_gauge, art);
+        v.setContentDescription(R.id.w_gauge, "Batteria " + i.level + "%"
+                + (dual && !Float.isNaN(i.tempC) ? ", temperatura " + Math.round(i.tempC) + " gradi" : ""));
         return v;
     }
 
