@@ -171,9 +171,12 @@ final class UsageParser {
                 plug = item.charAt(3) == 'n' ? 0 : 1; // n = nessun caricatore
                 on = plug;
                 changed = true;
-            } else if (item.startsWith("Bs=") && item.length() > 3 && plug < 0) {
+            } else if (item.startsWith("Bs=") && item.length() > 3) {
+                // Stato: c = in carica, d = in scarica; f/n (pieno, non in carica) dipendono dal caricatore.
                 char s = item.charAt(3);
-                on = s == 'c' || s == 'f' || s == 'n' ? 1 : 0;
+                if (s == 'c') on = 1;
+                else if (s == 'd') on = 0;
+                else if (plug < 0) on = s == 'f' || s == 'n' ? 1 : 0;
                 changed = true;
             }
         }

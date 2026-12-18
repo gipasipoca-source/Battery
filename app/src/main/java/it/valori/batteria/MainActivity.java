@@ -5,10 +5,12 @@ import android.content.ComponentName;
 import android.content.Intent;
 import android.content.IntentFilter;
 import android.content.ServiceConnection;
+import android.content.SharedPreferences;
 import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageManager;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
+import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.Drawable;
 import android.os.BatteryManager;
 import android.os.Build;
@@ -17,6 +19,9 @@ import android.os.IBinder;
 import android.os.PowerManager;
 import android.os.SystemClock;
 import android.util.Base64;
+import android.view.View;
+import android.view.Window;
+import android.view.WindowInsetsController;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebView;
 
@@ -79,7 +84,6 @@ public class MainActivity extends Activity implements Runnable {
                 .version(BuildConfig.VERSION_CODE);
         web = new WebView(this);
         web.getSettings().setJavaScriptEnabled(true);
-        web.setBackgroundColor(getColor(R.color.bg));
         design = designCapacity();
         // La pagina è solo quella inclusa nell'app: l'unica funzione esposta è il limite di carica.
         web.addJavascriptInterface(new Object() {
@@ -140,6 +144,31 @@ public class MainActivity extends Activity implements Runnable {
                 });
             }
 
+            /** Aggiornamento del widget in tempo reale (servizio in primo piano). */
+            @JavascriptInterface
+            public boolean getLive() {
+                return LiveService.enabled(MainActivity.this);
+            }
+
+            @JavascriptInterface
+            public void setLive(boolean on) {
+                LiveService.setEnabled(MainActivity.this, on);
+            }
+
+            /** Tema scelto: "auto", "light" o "dark". */
+            @JavascriptInterface
+            public String getTheme() {
+                return Theme.get(MainActivity.this);
+            }
+
+            @JavascriptInterface
+            public void setTheme(String theme) {
+                if (!"auto".equals(theme) && !"light".equals(theme) && !"dark".equals(theme)) return;
+                Theme.set(MainActivity.this, theme);
+                runOnUiThread(MainActivity.this::applyChrome);
+                BatteryWidget.updateAll(MainActivity.this);
+            }
+
             /** Opacità dello sfondo del widget, 0–100. */
             @JavascriptInterface
             public int getOpacity() {
@@ -164,12 +193,50 @@ public class MainActivity extends Activity implements Runnable {
         }, "app");
         web.loadUrl("file:///android_asset/index.html");
         setContentView(web);
+        applyChrome();
+        askNotifications();
+    }
+
+    /** Dal 13 le notifiche vanno consentite; si chiede una volta sola. */
+    private void askNotifications() {
+        if (Build.VERSION.SDK_INT < 33 || !LiveService.enabled(this)) return;
+        if (checkSelfPermission("android.permission.POST_NOTIFICATIONS") == PackageManager.PERMISSION_GRANTED) return;
+        SharedPreferences p = getPreferences(MODE_PRIVATE);
+        if (p.getBoolean("askedNotifications", false)) return;
+        p.edit().putBoolean("askedNotifications", true).apply();
+        requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, 1);
     }
 
     @Override
     protected void onResume() {
         super.onResume();
+        applyChrome();
+        LiveService.sync(this);
         web.post(this);
+    }
+
+    /** Colori di finestra, barre di sistema e sfondo della pagina secondo il tema scelto. */
+    private void applyChrome() {
+        boolean night = Theme.night(this);
+        int bg = night ? Theme.BG_DARK : Theme.BG_LIGHT;
+        Window w = getWindow();
+        w.setBackgroundDrawable(new ColorDrawable(bg));
+        w.setStatusBarColor(bg);
+        w.setNavigationBarColor(bg);
+        if (web != null) web.setBackgroundColor(bg);
+        // Icone delle barre scure su sfondo chiaro e viceversa.
+        if (Build.VERSION.SDK_INT >= 30) {
+            WindowInsetsController c = w.getInsetsController();
+            if (c != null) {
+                int light = WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS
+                        | WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS;
+                c.setSystemBarsAppearance(night ? 0 : light, light);
+            }
+        } else {
+            View d = w.getDecorView();
+            int light = View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
+            d.setSystemUiVisibility(night ? d.getSystemUiVisibility() & ~light : d.getSystemUiVisibility() | light);
+        }
     }
 
     @Override

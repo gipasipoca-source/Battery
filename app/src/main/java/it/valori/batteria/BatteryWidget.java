@@ -35,18 +35,31 @@ public class BatteryWidget extends AppWidgetProvider {
     @Override
     public void onReceive(Context context, Intent intent) {
         super.onReceive(context, intent);
-        if (REFRESH.equals(intent.getAction())) updateAll(context);
+        String a = intent.getAction();
+        if (REFRESH.equals(a)) {
+            updateAll(context);
+        } else if (Intent.ACTION_BOOT_COMPLETED.equals(a) || Intent.ACTION_MY_PACKAGE_REPLACED.equals(a)) {
+            // Dopo un riavvio o un aggiornamento gli allarmi e il servizio vanno riavviati.
+            schedule(context);
+            LiveService.sync(context);
+        }
     }
 
     @Override
     public void onUpdate(Context context, AppWidgetManager manager, int[] ids) {
         updateAll(context);
         schedule(context);
+        LiveService.sync(context);
     }
 
     @Override
     public void onDisabled(Context context) {
         context.getSystemService(AlarmManager.class).cancel(refresh(context));
+        LiveService.sync(context);
+    }
+
+    static boolean hasWidgets(Context context) {
+        return ids(context).length > 0;
     }
 
     private static PendingIntent refresh(Context context) {
@@ -76,7 +89,7 @@ public class BatteryWidget extends AppWidgetProvider {
     /** I valori da mostrare, uguali per tutte le disposizioni. */
     private static final class Info {
         int level, alpha;
-        boolean night, charging;
+        boolean night, charging, manual;
         float tempC = Float.NaN;
         String state = "Batteria", line = "Batteria";
         String temp = "–", limit = "–", cycles = "–", health = "–";
@@ -117,8 +130,9 @@ public class BatteryWidget extends AppWidgetProvider {
 
         // Opacità 0–100 → alfa 1–254: fuori da questo intervallo One UI non sfoca.
         i.alpha = 1 + Math.round(prefs.getInt("opacity", DEFAULT_OPACITY) * 253 / 100f);
-        i.night = (context.getResources().getConfiguration().uiMode
-                & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
+        // Tema scelto nell'app; "automatico" segue Android.
+        i.manual = !"auto".equals(Theme.get(context));
+        i.night = Theme.night(context);
         return i;
     }
 
@@ -145,7 +159,8 @@ public class BatteryWidget extends AppWidgetProvider {
         RemoteViews v = new RemoteViews(context.getPackageName(), layout);
         int light = Color.argb(i.alpha, 255, 255, 255);
         int dark = Color.argb(i.alpha, 23, 23, 26);
-        if (Build.VERSION.SDK_INT >= 31) {
+        if (Build.VERSION.SDK_INT >= 31 && !i.manual) {
+            // Automatico: lo sfondo cambia da solo con il tema di Android.
             v.setColorInt(android.R.id.background, "setBackgroundColor", light, dark);
         } else {
             v.setInt(android.R.id.background, "setBackgroundColor", i.night ? dark : light);
@@ -154,6 +169,20 @@ public class BatteryWidget extends AppWidgetProvider {
                 new Intent(context, MainActivity.class), PendingIntent.FLAG_IMMUTABLE));
         return v;
     }
+
+    /** Con il tema scelto a mano i colori dei testi si impostano qui; in automatico lo fanno le risorse. */
+    private static void ink(RemoteViews v, Info i, int[] text, int[] muted, boolean bar) {
+        if (!i.manual) return;
+        int t = i.night ? 0xFFFAFAFF : 0xFF0B0B0D, m = i.night ? 0xFFC2C2CB : 0xFF4E4E57;
+        for (int id : text) v.setTextColor(id, t);
+        for (int id : muted) v.setTextColor(id, m);
+        if (bar) {
+            v.setProgressTintList(R.id.w_bar, android.content.res.ColorStateList.valueOf(i.night ? 0xFF3DDC84 : 0xFF179A58));
+        }
+    }
+
+    private static final int[] STATS = {R.id.w_temp, R.id.w_limit, R.id.w_cycles, R.id.w_health};
+    private static final int[] LABELS = {R.id.w_k_temp, R.id.w_k_limit, R.id.w_k_cycles, R.id.w_k_health};
 
     private static RemoteViews mini(Context context, Info i, boolean dual) {
         RemoteViews v = base(context, i, R.layout.widget_battery_mini);
@@ -169,6 +198,7 @@ public class BatteryWidget extends AppWidgetProvider {
         v.setTextViewText(R.id.w_level, i.level + "%");
         v.setTextViewText(R.id.w_state, i.line);
         v.setProgressBar(R.id.w_bar, 100, i.level, false);
+        ink(v, i, new int[]{R.id.w_level}, new int[]{R.id.w_state}, true);
         return v;
     }
 
@@ -182,6 +212,7 @@ public class BatteryWidget extends AppWidgetProvider {
         v.setTextViewText(R.id.w_cycles, i.cycles);
         v.setTextViewText(R.id.w_health, i.health);
         if (tall) v.setViewVisibility(R.id.w_row2, android.view.View.VISIBLE);
+        ink(v, i, concat(new int[]{R.id.w_level}, STATS), concat(new int[]{R.id.w_state}, LABELS), true);
         return v;
     }
 
@@ -194,6 +225,7 @@ public class BatteryWidget extends AppWidgetProvider {
         v.setTextViewText(R.id.w_limit, i.limit);
         v.setTextViewText(R.id.w_cycles, i.cycles);
         v.setTextViewText(R.id.w_health, i.health);
+        ink(v, i, concat(new int[]{R.id.w_level}, STATS), concat(new int[]{R.id.w_state}, LABELS), true);
         if (big) {
             // Widget grande: testi e barra più grandi.
             v.setTextViewTextSize(R.id.w_level, TypedValue.COMPLEX_UNIT_SP, 56);
@@ -207,6 +239,12 @@ public class BatteryWidget extends AppWidgetProvider {
             v.setViewLayoutHeight(R.id.w_bar, 16, TypedValue.COMPLEX_UNIT_DIP);
         }
         return v;
+    }
+
+    private static int[] concat(int[] a, int[] b) {
+        int[] out = java.util.Arrays.copyOf(a, a.length + b.length);
+        System.arraycopy(b, 0, out, a.length, b.length);
+        return out;
     }
 
     private static String duration(long ms) {

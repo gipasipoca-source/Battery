@@ -17,7 +17,10 @@ Il segreto `KEYSTORE_B64` contiene la chiave di firma. Senza, l'APK usa una firm
 Apri la cartella, attendi la sincronizzazione e premi **Run**.
 
 ## Widget
-Tieni premuto sulla Home, Widget, Batteria. Si ridimensiona a qualsiasi misura: dal quadratino 1×1 al 4×4 cambia da solo la disposizione (piccolo con archi per batteria e temperatura, striscia, quadrato con i valori, versione completa). L'icona con i cursori regola l'opacità dello sfondo; la sfocatura è quella di One UI Home.
+Tieni premuto sulla Home, Widget, Batteria. Si ridimensiona a qualsiasi misura: dal quadratino 1×1 al 4×4 cambia da solo la disposizione (piccolo con archi per batteria e temperatura, striscia, quadrato con i valori, versione completa). L'opacità dello sfondo si regola nella scheda Dettagli; la sfocatura è quella di One UI Home. Con «Aggiornamento in tempo reale» (attivo di default) un servizio con una notifica silenziosa tiene il widget aggiornato a ogni variazione; da spento si aggiorna circa una volta al minuto.
 
 ## Consumi
-La scheda Consumi mostra il grafico del livello (6, 24 o 48 ore; verde quando è collegato al caricatore) e l'elenco delle app con la percentuale di batteria usata dall'ultima carica completa. I dati sono quelli di `dumpsys batterystats`, letti tramite Shizuku.
+La scheda Consumi mostra il grafico del livello (6, 24 o 48 ore; verde quando è collegato al caricatore o il livello sale; si aggiorna dal vivo, con il tempo prima della ricarica e da quanto è staccato) e l'elenco delle app con la percentuale di batteria usata dall'ultima carica completa. I dati sono quelli di `dumpsys batterystats`, letti tramite Shizuku.
+
+## Pagine e tema
+Si passa da una scheda all'altra anche con lo swipe a sinistra e a destra. In Dettagli, «Aspetto» sceglie il tema: automatico (segue Android), chiaro o scuro; la scelta vale anche per il widget.

@@ -4,6 +4,11 @@
     <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES" />
     <!-- Solo per sapere quale Wi-Fi supporta il telefono (scheda Telefono) -->
     <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
+    <!-- Per tenere il widget aggiornato in tempo reale (servizio con notifica silenziosa) -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
 
     <application
         android:label="Batteria"
@@ -31,11 +36,21 @@
             android:label="Batteria">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
             </intent-filter>
             <meta-data
                 android:name="android.appwidget.provider"
                 android:resource="@xml/widget_battery_info" />
         </receiver>
+        <service
+            android:name=".LiveService"
+            android:exported="false"
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Aggiorna il widget della batteria in tempo reale" />
+        </service>
         <activity
             android:name=".WidgetSettingsActivity"
             android:exported="true"
