@@ -176,8 +176,9 @@ public class BatteryWidget extends AppWidgetProvider {
         int t = i.night ? 0xFFFAFAFF : 0xFF0B0B0D, m = i.night ? 0xFFC2C2CB : 0xFF4E4E57;
         for (int id : text) v.setTextColor(id, t);
         for (int id : muted) v.setTextColor(id, m);
-        if (bar) {
-            v.setProgressTintList(R.id.w_bar, android.content.res.ColorStateList.valueOf(i.night ? 0xFF3DDC84 : 0xFF179A58));
+        if (bar && Build.VERSION.SDK_INT >= 31) {
+            v.setColorStateList(R.id.w_bar, "setProgressTintList",
+                    android.content.res.ColorStateList.valueOf(i.night ? 0xFF3DDC84 : 0xFF179A58));
         }
     }
 
