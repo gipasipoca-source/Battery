@@ -2,18 +2,31 @@ package it.valori.batteria;
 
 import android.app.Activity;
 import android.appwidget.AppWidgetManager;
+import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.graphics.Canvas;
+import android.graphics.Paint;
+import android.graphics.RectF;
+import android.graphics.Typeface;
+import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
 import android.view.Gravity;
+import android.view.MotionEvent;
+import android.view.View;
 import android.view.ViewGroup;
-import android.widget.Button;
+import android.widget.FrameLayout;
 import android.widget.LinearLayout;
-import android.widget.SeekBar;
 import android.widget.TextView;
 
-/** Regola la trasparenza del widget mentre lo si guarda sulla Home. */
+/** Regola la trasparenza del widget (pressione lunga sul widget), con il cursore a pillola. */
 public class WidgetSettingsActivity extends Activity {
+    private SharedPreferences prefs;
+
+    private int dp(float v) {
+        return Math.round(v * getResources().getDisplayMetrics().density);
+    }
+
     @Override
     protected void onCreate(Bundle state) {
         super.onCreate(state);
@@ -22,60 +35,139 @@ public class WidgetSettingsActivity extends Activity {
                 getIntent().getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID,
                         AppWidgetManager.INVALID_APPWIDGET_ID)));
 
-        SharedPreferences prefs = getSharedPreferences(BatteryWidget.PREFS, MODE_PRIVATE);
+        prefs = getSharedPreferences(BatteryWidget.PREFS, MODE_PRIVATE);
         int opacity = prefs.getInt("opacity", BatteryWidget.DEFAULT_OPACITY);
-        int pad = Math.round(24 * getResources().getDisplayMetrics().density);
 
-        LinearLayout box = new LinearLayout(this);
-        box.setOrientation(LinearLayout.VERTICAL);
-        box.setPadding(pad, pad, pad, pad / 2);
+        // Colori secondo il tema scelto nell'app.
+        boolean night = Theme.night(this), amoled = Theme.amoled(this);
+        int cardColor = amoled ? 0xFF000000 : night ? 0xFF1F1F23 : 0xFFFFFFFF;
+        int titleColor = night ? 0xFFF2F2F5 : 0xFF242424;
+        int accent = night ? 0xFF4C9AFF : 0xFF1A73E8;
+        int trackColor = night ? 0xFF3A3A41 : 0xFFE6E5EA;
+        int hintColor = night ? 0xFFA6A6AE : 0xFF696A6C;
 
-        TextView title = new TextView(this);
-        title.setText("Sfondo del widget");
-        title.setTextSize(20);
-        box.addView(title);
+        GradientDrawable bg = new GradientDrawable();
+        bg.setColor(cardColor);
+        bg.setCornerRadius(dp(36));
+        if (amoled) bg.setStroke(dp(1), 0x33FFFFFF);
 
+        LinearLayout card = new LinearLayout(this);
+        card.setOrientation(LinearLayout.VERTICAL);
+        card.setBackground(bg);
+        card.setPadding(dp(26), dp(28), dp(26), dp(26));
+
+        // Titolo a sinistra e valore in blu a destra.
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        TextView label = new TextView(this);
+        label.setText("Opacità dello sfondo");
+        label.setTextSize(17);
+        label.setTextColor(titleColor);
+        row.addView(label, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
         TextView value = new TextView(this);
-        value.setText("Opacità " + opacity + "%");
-        value.setPadding(0, pad / 2, 0, pad / 2);
-        box.addView(value);
+        value.setText(opacity + "%");
+        value.setTextSize(17);
+        value.setTextColor(accent);
+        value.setTypeface(Typeface.DEFAULT_BOLD);
+        row.addView(value);
+        card.addView(row);
 
-        SeekBar bar = new SeekBar(this);
-        bar.setMax(100);
-        bar.setProgress(opacity);
-        bar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
-            @Override
-            public void onProgressChanged(SeekBar s, int progress, boolean fromUser) {
-                value.setText("Opacità " + progress + "%");
-                prefs.edit().putInt("opacity", progress).apply();
-                BatteryWidget.updateAll(WidgetSettingsActivity.this);
-            }
-
-            @Override
-            public void onStartTrackingTouch(SeekBar s) {
-            }
-
-            @Override
-            public void onStopTrackingTouch(SeekBar s) {
-            }
+        PillSlider slider = new PillSlider(this, opacity, accent, trackColor, cardColor);
+        slider.setOnValue(v -> {
+            value.setText(v + "%");
+            prefs.edit().putInt("opacity", v).apply();
+            BatteryWidget.updateAll(WidgetSettingsActivity.this);
         });
-        box.addView(bar);
+        LinearLayout.LayoutParams sp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(32));
+        sp.topMargin = dp(17);
+        card.addView(slider, sp);
 
         TextView hint = new TextView(this);
-        hint.setText("Più è trasparente, più si vede la sfocatura di One UI.");
-        hint.setTextSize(13);
-        hint.setPadding(0, pad / 2, 0, pad / 2);
-        box.addView(hint);
+        hint.setText("Più è bassa, più si vede la sfocatura dello sfondo del telefono.");
+        hint.setTextSize(14);
+        hint.setTextColor(hintColor);
+        hint.setLineSpacing(0, 1.3f);
+        hint.setPadding(0, dp(17), 0, 0);
+        card.addView(hint);
 
-        Button done = new Button(this);
-        done.setText("Fatto");
-        done.setOnClickListener(x -> finish());
-        box.addView(done);
+        FrameLayout root = new FrameLayout(this);
+        root.setPadding(dp(12), 0, dp(12), dp(12));
+        root.addView(card, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT));
 
-        setContentView(box);
+        setContentView(root);
         getWindow().setGravity(Gravity.BOTTOM);
         getWindow().setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         BatteryWidget.updateAll(this);
         BatteryWidget.schedule(this);
+    }
+
+    /** Cursore a pillola: parte blu fino al pallino, che ha un anello blu e il centro chiaro. */
+    private static final class PillSlider extends View {
+        interface Listener {
+            void onValue(int v);
+        }
+
+        private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final RectF rect = new RectF();
+        private final int accent, track, inner;
+        private final float ring;
+        private int value;
+        private Listener listener;
+
+        PillSlider(Context c, int value, int accent, int track, int inner) {
+            super(c);
+            this.value = value;
+            this.accent = accent;
+            this.track = track;
+            this.inner = inner;
+            this.ring = 4 * c.getResources().getDisplayMetrics().density;
+            setContentDescription("Opacità dello sfondo");
+        }
+
+        void setOnValue(Listener l) {
+            listener = l;
+        }
+
+        @Override
+        protected void onDraw(Canvas canvas) {
+            float h = getHeight(), r = h / 2f, x0 = r, x1 = getWidth() - r;
+            float cx = x0 + value / 100f * (x1 - x0);
+            paint.setStyle(Paint.Style.FILL);
+            paint.setColor(track);
+            rect.set(x0, 0, x1, h);
+            canvas.drawRoundRect(rect, r, r, paint);
+            paint.setColor(accent);
+            rect.set(x0, 0, cx + r, h);
+            canvas.drawRoundRect(rect, r, r, paint);
+            canvas.drawCircle(cx, r, r, paint);
+            paint.setColor(inner);
+            canvas.drawCircle(cx, r, r - ring, paint);
+        }
+
+        @Override
+        public boolean onTouchEvent(MotionEvent e) {
+            switch (e.getActionMasked()) {
+                case MotionEvent.ACTION_DOWN:
+                    getParent().requestDisallowInterceptTouchEvent(true);
+                    // fall through
+                case MotionEvent.ACTION_MOVE:
+                    float r = getHeight() / 2f, x0 = r, x1 = getWidth() - r;
+                    int v = Math.round((e.getX() - x0) / (x1 - x0) * 20f) * 5;
+                    v = Math.max(0, Math.min(100, v));
+                    if (v != value) {
+                        value = v;
+                        invalidate();
+                        if (listener != null) listener.onValue(v);
+                    }
+                    return true;
+                case MotionEvent.ACTION_UP:
+                case MotionEvent.ACTION_CANCEL:
+                    return true;
+                default:
+                    return super.onTouchEvent(e);
+            }
+        }
     }
 }
