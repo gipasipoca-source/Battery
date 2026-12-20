@@ -158,6 +158,26 @@ public class MainActivity extends Activity implements Runnable {
                 });
             }
 
+            /** Batterie dei dispositivi Bluetooth collegati, mostrate nel widget. */
+            @JavascriptInterface
+            public boolean getDevices() {
+                return Devices.enabled(MainActivity.this);
+            }
+
+            @JavascriptInterface
+            public void setDevices(boolean on) {
+                Devices.setEnabled(MainActivity.this, on);
+                if (on && Build.VERSION.SDK_INT >= 31 && !Devices.allowed(MainActivity.this)) {
+                    runOnUiThread(() -> MainActivity.this.requestPermissions(new String[]{BLUETOOTH}, 2));
+                }
+                BatteryWidget.updateAll(MainActivity.this);
+            }
+
+            @JavascriptInterface
+            public String devicesInfo() {
+                return Devices.describe(MainActivity.this);
+            }
+
             /** Aggiornamento del widget in tempo reale (servizio in primo piano). */
             @JavascriptInterface
             public boolean getLive() {
@@ -208,17 +228,38 @@ public class MainActivity extends Activity implements Runnable {
         web.loadUrl("file:///android_asset/index.html");
         setContentView(web);
         applyChrome();
-        askNotifications();
+        askPermissions();
     }
 
-    /** Dal 13 le notifiche vanno consentite; si chiede una volta sola. */
-    private void askNotifications() {
-        if (Build.VERSION.SDK_INT < 33 || !LiveService.enabled(this)) return;
-        if (checkSelfPermission("android.permission.POST_NOTIFICATIONS") == PackageManager.PERMISSION_GRANTED) return;
+    private static final String NOTIFICATIONS = "android.permission.POST_NOTIFICATIONS";
+    private static final String BLUETOOTH = "android.permission.BLUETOOTH_CONNECT";
+
+    /** Chiede, una volta sola, le notifiche (servizio del widget) e il Bluetooth (batteria dei dispositivi). */
+    private void askPermissions() {
         SharedPreferences p = getPreferences(MODE_PRIVATE);
-        if (p.getBoolean("askedNotifications", false)) return;
-        p.edit().putBoolean("askedNotifications", true).apply();
-        requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, 1);
+        java.util.ArrayList<String> need = new java.util.ArrayList<>();
+        SharedPreferences.Editor e = p.edit();
+        if (Build.VERSION.SDK_INT >= 33 && LiveService.enabled(this) && !p.getBoolean("askedNotifications", false)
+                && checkSelfPermission(NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+            need.add(NOTIFICATIONS);
+            e.putBoolean("askedNotifications", true);
+        }
+        if (Build.VERSION.SDK_INT >= 31 && Devices.enabled(this) && !p.getBoolean("askedBluetooth", false)
+                && checkSelfPermission(BLUETOOTH) != PackageManager.PERMISSION_GRANTED) {
+            need.add(BLUETOOTH);
+            e.putBoolean("askedBluetooth", true);
+        }
+        if (need.isEmpty()) return;
+        e.apply();
+        requestPermissions(need.toArray(new String[0]), 1);
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int code, String[] permissions, int[] results) {
+        super.onRequestPermissionsResult(code, permissions, results);
+        // Appena concesso il Bluetooth, il widget mostra subito le batterie.
+        Devices.invalidate();
+        BatteryWidget.updateAll(this);
     }
 
     @Override

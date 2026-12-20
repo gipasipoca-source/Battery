@@ -16,6 +16,34 @@
         <TextView android:id="@+id/w_state" android:layout_width="0dp" android:layout_height="wrap_content"
             android:layout_marginStart="12dp" android:layout_weight="1" android:maxLines="2"
             android:text="Batteria" android:textColor="@color/widget_muted" android:textSize="13sp" />
+        <!-- Batterie dei dispositivi collegati, in alto a destra (nascosta se non ce ne sono) -->
+        <LinearLayout android:id="@+id/w_devs" android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:layout_marginStart="8dp" android:gravity="end" android:orientation="vertical" android:visibility="gone">
+        <LinearLayout android:id="@+id/w_d1" android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:gravity="center_vertical" android:orientation="horizontal" android:visibility="gone">
+            <ImageView android:id="@+id/w_d1_i" android:layout_width="13dp" android:layout_height="13dp"
+                android:src="@drawable/ic_dev_bt" />
+            <TextView android:id="@+id/w_d1_t" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:layout_marginStart="3dp" android:includeFontPadding="false" android:maxLines="1"
+                android:text="–" android:textColor="@color/widget_text" android:textSize="12sp" android:textStyle="bold" />
+        </LinearLayout>
+        <LinearLayout android:id="@+id/w_d2" android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:gravity="center_vertical" android:orientation="horizontal" android:visibility="gone">
+            <ImageView android:id="@+id/w_d2_i" android:layout_width="13dp" android:layout_height="13dp"
+                android:src="@drawable/ic_dev_bt" />
+            <TextView android:id="@+id/w_d2_t" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:layout_marginStart="3dp" android:includeFontPadding="false" android:maxLines="1"
+                android:text="–" android:textColor="@color/widget_text" android:textSize="12sp" android:textStyle="bold" />
+        </LinearLayout>
+        <LinearLayout android:id="@+id/w_d3" android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:gravity="center_vertical" android:orientation="horizontal" android:visibility="gone">
+            <ImageView android:id="@+id/w_d3_i" android:layout_width="13dp" android:layout_height="13dp"
+                android:src="@drawable/ic_dev_bt" />
+            <TextView android:id="@+id/w_d3_t" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:layout_marginStart="3dp" android:includeFontPadding="false" android:maxLines="1"
+                android:text="–" android:textColor="@color/widget_text" android:textSize="12sp" android:textStyle="bold" />
+        </LinearLayout>
+        </LinearLayout>
     </LinearLayout>
 
     <ProgressBar android:id="@+id/w_bar" style="?android:attr/progressBarStyleHorizontal"

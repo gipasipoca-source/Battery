@@ -51,6 +51,7 @@ public class LiveService extends Service {
             } else if (Intent.ACTION_SCREEN_OFF.equals(a)) {
                 return;
             } else {
+                if (a != null && a.startsWith("android.bluetooth.")) Devices.invalidate();
                 // Schermo acceso, sblocco o cambio di tema: si ridisegna subito.
                 refresh(false);
             }
@@ -82,6 +83,10 @@ public class LiveService extends Service {
         f.addAction(Intent.ACTION_SCREEN_OFF);
         f.addAction(Intent.ACTION_USER_PRESENT);
         f.addAction(Intent.ACTION_CONFIGURATION_CHANGED);
+        // Batteria di orologio, cuffie e altri dispositivi collegati.
+        f.addAction("android.bluetooth.device.action.BATTERY_LEVEL_CHANGED");
+        f.addAction(android.bluetooth.BluetoothDevice.ACTION_ACL_CONNECTED);
+        f.addAction(android.bluetooth.BluetoothDevice.ACTION_ACL_DISCONNECTED);
         if (Build.VERSION.SDK_INT >= 33) registerReceiver(receiver, f, Context.RECEIVER_NOT_EXPORTED);
         else registerReceiver(receiver, f);
     }

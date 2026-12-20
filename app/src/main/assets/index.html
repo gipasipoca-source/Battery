@@ -142,6 +142,12 @@ nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stro
       <button data-v="1">Attivo</button><button data-v="0">Spento</button>
     </div>
     <p>Tiene il widget sempre aggiornato. Mentre è attivo Android mostra una piccola notifica silenziosa; da spento il widget si aggiorna circa una volta al minuto.</p>
+    <div class="row" style="padding:0;border:0;margin-top:18px"><span>Batteria dei dispositivi collegati</span></div>
+    <div class="seg full" id="devSeg" style="margin-top:10px">
+      <button data-v="1">Mostra</button><button data-v="0">Nascondi</button>
+    </div>
+    <p>Orologio, cuffie e altri dispositivi Bluetooth compaiono in alto a destra nel widget 4×2 e in quello grande, solo se comunicano la batteria.</p>
+    <p id="devInfo" style="margin-top:6px"></p>
   </div>
 </section>
 
@@ -168,6 +174,7 @@ function openTab(b, dir){
   el('title').textContent = el('bar').textContent = b.dataset.title;
   window.scrollTo(0, 0);
   if (el('title').animate) el('title').animate([{opacity: 0, transform: 'translateY(-50%) scale(.94)'}, {opacity: 1, transform: 'translateY(-50%)'}], {duration: 240, easing: 'ease-out'});
+  if (b.dataset.tab === 'dettagli' && window.refreshDevices) refreshDevices();
   if (b.dataset.tab === 'consumi'){ drawUsage(); askUsage(false); }
   if (b.dataset.tab === 'telefono') askDevice(true);
   // Con lo swipe la scheda entra scorrendo dal lato da cui si arriva.
@@ -770,6 +777,33 @@ window.showDevice = function(o){
     };
   });
   show(on);
+})();
+
+// ---- Batteria dei dispositivi Bluetooth collegati
+(function(){
+  var seg = el('devSeg'), info = el('devInfo'), on = true;
+  try { if (window.app && window.app.getDevices) on = !!window.app.getDevices(); } catch (x) {}
+  function show(v){
+    on = v;
+    [].forEach.call(seg.querySelectorAll('button'), function(b){ b.classList.toggle('on', (b.dataset.v === '1') === v); });
+  }
+  function refresh(){
+    var t = '';
+    try { if (on && window.app && window.app.devicesInfo) t = window.app.devicesInfo(); } catch (x) {}
+    info.textContent = t;
+  }
+  [].forEach.call(seg.querySelectorAll('button'), function(b){
+    b.onclick = function(){
+      show(b.dataset.v === '1');
+      if (window.app && window.app.setDevices) window.app.setDevices(on);
+      refresh();
+      setTimeout(refresh, 1500);
+    };
+  });
+  show(on);
+  refresh();
+  window.refreshDevices = refresh;
+  document.addEventListener('visibilitychange', function(){ if (!document.hidden) refresh(); });
 })();
 
 // ---- Tema: automatico (segue Android), chiaro, scuro o amoled

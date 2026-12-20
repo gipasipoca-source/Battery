@@ -227,7 +227,9 @@ public class BatteryWidget extends AppWidgetProvider {
         v.setTextViewText(R.id.w_limit, i.limit);
         v.setTextViewText(R.id.w_cycles, i.cycles);
         v.setTextViewText(R.id.w_health, i.health);
-        ink(v, i, concat(new int[]{R.id.w_level}, STATS), concat(new int[]{R.id.w_state}, LABELS), true);
+        devices(context, v, i, big);
+        ink(v, i, concat(new int[]{R.id.w_level, R.id.w_d1_t, R.id.w_d2_t, R.id.w_d3_t}, STATS),
+                concat(new int[]{R.id.w_state}, LABELS), true);
         if (big) {
             // Widget grande: testi e barra più grandi.
             v.setTextViewTextSize(R.id.w_level, TypedValue.COMPLEX_UNIT_SP, 56);
@@ -241,6 +243,40 @@ public class BatteryWidget extends AppWidgetProvider {
             v.setViewLayoutHeight(R.id.w_bar, 16, TypedValue.COMPLEX_UNIT_DIP);
         }
         return v;
+    }
+
+    /** Batterie dei dispositivi Bluetooth collegati, in alto a destra del widget completo. */
+    private static void devices(Context context, RemoteViews v, Info i, boolean big) {
+        java.util.List<Devices.Item> list = Devices.enabled(context)
+                ? Devices.read(context) : new java.util.ArrayList<>();
+        v.setViewVisibility(R.id.w_devs, list.isEmpty() ? android.view.View.GONE : android.view.View.VISIBLE);
+        int[][] rows = {{R.id.w_d1, R.id.w_d1_i, R.id.w_d1_t}, {R.id.w_d2, R.id.w_d2_i, R.id.w_d2_t},
+                {R.id.w_d3, R.id.w_d3_i, R.id.w_d3_t}};
+        int light = 0xFF4E4E57, dark = 0xFFC2C2CB;
+        for (int k = 0; k < rows.length; k++) {
+            if (k >= list.size()) {
+                v.setViewVisibility(rows[k][0], android.view.View.GONE);
+                continue;
+            }
+            Devices.Item d = list.get(k);
+            v.setViewVisibility(rows[k][0], android.view.View.VISIBLE);
+            v.setImageViewResource(rows[k][1], d.kind == Devices.WATCH ? R.drawable.ic_dev_watch
+                    : d.kind == Devices.AUDIO ? R.drawable.ic_dev_audio : R.drawable.ic_dev_bt);
+            v.setTextViewText(rows[k][2], d.level + "%");
+            // L'icona prende il colore dei testi secondari, anche con il tema scelto a mano.
+            if (Build.VERSION.SDK_INT >= 31 && !i.manual) {
+                v.setColorInt(rows[k][1], "setColorFilter", light, dark);
+            } else {
+                v.setInt(rows[k][1], "setColorFilter", i.night ? dark : light);
+            }
+            if (big) {
+                v.setTextViewTextSize(rows[k][2], TypedValue.COMPLEX_UNIT_SP, 15);
+                if (Build.VERSION.SDK_INT >= 31) {
+                    v.setViewLayoutWidth(rows[k][1], 16, TypedValue.COMPLEX_UNIT_DIP);
+                    v.setViewLayoutHeight(rows[k][1], 16, TypedValue.COMPLEX_UNIT_DIP);
+                }
+            }
+        }
     }
 
     private static int[] concat(int[] a, int[] b) {

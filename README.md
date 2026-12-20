@@ -26,3 +26,6 @@ La scheda Consumi mostra il grafico del livello (6, 24 o 48 ore; verde quando è
 Si passa da una scheda all'altra anche con lo swipe a sinistra e a destra. In Dettagli, «Aspetto» sceglie il tema: automatico (segue Android), chiaro, scuro o Amoled (nero puro, per gli schermi OLED); la scelta vale anche per il widget.
 
 Il titolo di ogni scheda è grande e al centro; scorrendo sfuma e si riduce a un titolo piccolo in alto a sinistra, come in Impostazioni di One UI.
+
+## Batteria dei dispositivi collegati
+In alto a destra del widget 4×2 (e di quello grande) compaiono, fino a tre, le batterie dei dispositivi Bluetooth collegati: prima orologi, poi cuffie e altro. Android le conserva in `BluetoothDevice.getBatteryLevel()`, un metodo nascosto che si legge via reflection; serve il permesso «Dispositivi nelle vicinanze». Un dispositivo compare solo se comunica la batteria al telefono. In Dettagli → Widget si può nascondere e si vede cosa è stato trovato.
