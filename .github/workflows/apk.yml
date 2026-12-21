@@ -30,7 +30,7 @@ jobs:
       - name: Compila (debug)
         env:
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
-        run: ./gradlew assembleDebug
+        run: ./gradlew assembleRelease bundleRelease
       - name: Verifica la compilazione Release (APK e bundle, senza firma)
         run: ./gradlew assembleRelease bundleRelease
       - uses: actions/upload-artifact@v6
