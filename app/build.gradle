@@ -15,12 +15,12 @@ def keystore = System.getenv('KEYSTORE_FILE')
 
 android {
     namespace 'it.valori.batteria'
-    compileSdk 34
+    compileSdk 36
 
     defaultConfig {
         applicationId 'it.valori.batteria'
         minSdk 29
-        targetSdk 34
+        targetSdk 36
         versionCode 22
         versionName '2.7.1'
     }
