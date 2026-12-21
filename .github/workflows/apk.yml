@@ -42,8 +42,10 @@ jobs:
             fi
           fi
 
-      - name: Compila APK e AAB Release
-        run: ./gradlew assembleRelease bundleRelease
+            - name: Compila APK e AAB Release
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleRelease bundleRelease
 
       - name: Carica APK e AAB
         uses: actions/upload-artifact@v4
