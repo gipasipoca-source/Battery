@@ -27,7 +27,7 @@ jobs:
               echo "::warning title=Firma::KEYSTORE_B64 non valido: uso una firma temporanea"
             fi
           fi
-      - name: Compila (debug)
+      - name: Batteria Release
         env:
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
         run: ./gradlew assembleRelease bundleRelease
