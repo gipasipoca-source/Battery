@@ -26,23 +26,7 @@ jobs:
       - name: Configura Gradle
         uses: gradle/actions/setup-gradle@v5
 
-      - name: Prepara la firma
-        env:
-          KEYSTORE_B64: ${{ secrets.KEYSTORE_B64 }}
-          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
-        run: |
-          if [ -n "$KEYSTORE_B64" ] && [ -n "$KEYSTORE_PASSWORD" ]; then
-            clean=$(printf '%s' "$KEYSTORE_B64" | tr -cd 'A-Za-z0-9+/=')
-            file="$RUNNER_TEMP/batteria.p12"
-            if printf '%s' "$clean" | base64 -d > "$file" 2>/dev/null \
-               && keytool -list -keystore "$file" -storepass "$KEYSTORE_PASSWORD" >/dev/null 2>&1; then
-              echo "KEYSTORE_FILE=$file" >> "$GITHUB_ENV"
-            else
-              echo "::warning title=Firma::Keystore non valido"
-            fi
-          fi
-
-            - name: Compila APK e AAB Release
+      - name: Compila APK e AAB Release
         run: |
           chmod +x gradlew
           ./gradlew assembleRelease bundleRelease
