@@ -23,6 +23,13 @@ section.on{display:block}
 .pad{padding:22px}
 h2{color:var(--muted);font-size:14px;font-weight:700;padding:8px 22px 9px}
 #pct{font-size:72px;font-weight:600;line-height:1;letter-spacing:-.02em}
+#devBox[hidden]{display:none}
+.dev{display:flex;align-items:center;gap:12px;min-width:0}
+.dev svg{width:20px;height:20px;fill:var(--label);flex:none}
+.dev span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.row.low b{color:var(--low)}
+.row.low svg{fill:var(--low)}
+.row.note span{color:var(--muted);font-size:14px}
 #state{color:var(--muted);margin-top:8px;font-size:15px}
 .track{height:20px;background:var(--track);border-radius:10px;margin-top:20px;overflow:hidden}
 #fill{height:100%;width:0;border-radius:10px;background:var(--ok);transition:width .4s}
@@ -40,6 +47,10 @@ h2{color:var(--muted);font-size:14px;font-weight:700;padding:8px 22px 9px}
 .sl::-webkit-slider-thumb{-webkit-appearance:none;width:32px;height:32px;border-radius:50%;background:#fff;border:5px solid var(--accent);box-shadow:0 2px 8px rgba(0,0,0,.25)}
 #slider::-webkit-slider-thumb{-webkit-appearance:none;width:40px;height:40px;border-radius:50%;background:#fff;border:6px solid var(--accent);box-shadow:0 2px 8px rgba(0,0,0,.25)}
 .scale{display:flex;justify-content:space-between;color:var(--muted);font-size:12px;padding:0 8px 18px}
+.btn{display:block;width:100%;height:48px;margin-top:12px;border:0;border-radius:24px;background:var(--accent);color:#fff;font:700 15px system-ui,sans-serif}
+.btn.alt{background:var(--track);color:var(--text)}
+.btn:disabled{opacity:.5}
+#watchOut{margin-top:12px;padding:12px;border-radius:16px;background:var(--track);color:var(--label);font:11px/1.45 ui-monospace,monospace;white-space:pre-wrap;word-break:break-word;max-height:300px;overflow:auto;user-select:text;-webkit-user-select:text}
 #apply{display:block;width:100%;height:56px;border:0;border-radius:28px;background:var(--accent);color:#fff;font:700 17px system-ui,sans-serif}
 #apply.done{background:var(--okSoft);color:var(--ok)}
 #apply:disabled,#slider:disabled{opacity:.4}
@@ -87,6 +98,7 @@ nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stro
     <div class="track"><div id="fill"></div></div>
   </div>
   <div class="grid" id="tiles"></div>
+  <div id="devBox" hidden></div>
   <div id="list-stato"></div>
 </section>
 
@@ -146,8 +158,13 @@ nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stro
     <div class="seg full" id="devSeg" style="margin-top:10px">
       <button data-v="1">Mostra</button><button data-v="0">Nascondi</button>
     </div>
-    <p>Orologio, cuffie e altri dispositivi Bluetooth compaiono in alto a destra nel widget 4×2 e in quello grande, solo se comunicano la batteria.</p>
+    <p>Orologio, cuffie e altri dispositivi Bluetooth compaiono nella scheda Stato, tra le misure e «Ricarica», e in alto a destra nel widget 4×2 e in quello grande. Se un dispositivo non comunica la batteria non c'è modo di mostrarla.</p>
     <p id="devInfo" style="margin-top:6px"></p>
+    <div class="row" style="padding:0;border:0;margin-top:18px"><span>Orologi che non compaiono</span></div>
+    <p style="margin-top:6px">Galaxy Watch e Redmi Watch non danno la batteria al telefono nel modo standard. Questa ricerca, con Shizuku, controlla le altre fonti possibili e mostra cosa trova.</p>
+    <button class="btn" id="watchBtn">Cerca la batteria degli orologi</button>
+    <pre id="watchOut" hidden></pre>
+    <button class="btn alt" id="watchCopy" hidden>Copia il risultato</button>
   </div>
 </section>
 
@@ -320,7 +337,31 @@ function rows(title, list){
   }).join('') + '</div>';
 }
 
+var DEV_ICON = [
+  'M20,12c0,-2.54 -1.19,-4.81 -3.04,-6.27L16,0H8l-0.95,5.73C5.19,7.19 4,9.45 4,12s1.19,4.81 3.05,6.27L8,24h8l0.96,-5.73C18.81,16.81 20,14.54 20,12zM6,12c0,-3.31 2.69,-6 6,-6s6,2.69 6,6 -2.69,6 -6,6 -6,-2.69 -6,-6z',
+  'M12,1c-4.97,0 -9,4.03 -9,9v7c0,1.66 1.34,3 3,3h3v-8H5v-2c0,-3.87 3.13,-7 7,-7s7,3.13 7,7v2h-4v8h3c1.66,0 3,-1.34 3,-3v-7c0,-4.97 -4.03,-9 -9,-9z',
+  'M17.71,7.71L12,2h-1v7.59L6.41,5 5,6.41 10.59,12 5,17.59 6.41,19 11,14.41V22h1l5.71,-5.71 -4.3,-4.29 4.3,-4.29zM13,5.83l1.88,1.88L13,9.59V5.83zM14.88,16.29L13,18.17v-3.76l1.88,1.88z'
+];
+var devKey = '';
+// Batterie dei dispositivi collegati: sezione tra le misure e «Ricarica» nella scheda Stato.
+function drawDevs(list, note, on){
+  var box = el('devBox');
+  list = (list || []).filter(function(x){ return x && typeof x.level === 'number' && x.level >= 0 && x.level <= 100; }).slice(0, 3);
+  var key = JSON.stringify([list, note || '', on]);
+  if (key === devKey) return;
+  devKey = key;
+  box.hidden = on !== true;
+  if (on !== true) { box.innerHTML = ''; return; }
+  var body = list.length ? list.map(function(x){
+    var name = String(x.name || '').replace(/\s*\([^)]*\)\s*$/, '') || 'Dispositivo';
+    return '<div class="row' + (x.level <= 20 ? ' low' : '') + '"><span class="dev"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="' +
+      (DEV_ICON[x.kind] || DEV_ICON[2]) + '"/></svg><span>' + esc(name) + '</span></span><b>' + x.level + '%</b></div>';
+  }).join('') : '<div class="row note"><span>' + esc(note || 'Lettura in corso…') + '</span></div>';
+  box.innerHTML = '<h2>Dispositivi collegati</h2><div class="card">' + body + '</div>';
+}
+
 function update(d){
+  drawDevs(d.devices, d.devicesNote, d.devicesOn);
   var level = ok(d.level) && d.level >= 0 && d.scale > 0 ? d.level * 100 / d.scale : null;
   var temp = ok(d.temp) && d.temp !== -1 ? d.temp / 10 : null;
   var volt = d.voltage > 0 ? (d.voltage > 100 ? d.voltage / 1000 : d.voltage) : null;
@@ -804,6 +845,26 @@ window.showDevice = function(o){
   refresh();
   window.refreshDevices = refresh;
   document.addEventListener('visibilitychange', function(){ if (!document.hidden) refresh(); });
+})();
+
+// ---- Ricerca della batteria degli orologi
+(function(){
+  var btn = el('watchBtn'), out = el('watchOut'), copy = el('watchCopy');
+  btn.onclick = function(){
+    btn.disabled = true; btn.textContent = 'Ricerca in corso…';
+    out.hidden = true; copy.hidden = true;
+    if (window.app && window.app.findWatches) window.app.findWatches();
+    else window.showWatches('Non disponibile in questa versione.');
+  };
+  window.showWatches = function(text){
+    btn.disabled = false; btn.textContent = 'Cerca di nuovo';
+    out.textContent = text; out.hidden = false; copy.hidden = false;
+  };
+  copy.onclick = function(){
+    if (window.app && window.app.copyText) window.app.copyText(out.textContent);
+    copy.textContent = 'Copiato';
+    setTimeout(function(){ copy.textContent = 'Copia il risultato'; }, 1500);
+  };
 })();
 
 // ---- Tema: automatico (segue Android), chiaro, scuro o amoled

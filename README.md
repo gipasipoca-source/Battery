@@ -28,4 +28,11 @@ Si passa da una scheda all'altra anche con lo swipe a sinistra e a destra. In De
 Il titolo di ogni scheda è grande e al centro; scorrendo sfuma e si riduce a un titolo piccolo in alto a sinistra, come in Impostazioni di One UI.
 
 ## Batteria dei dispositivi collegati
-In alto a destra del widget 4×2 (e di quello grande) compaiono, fino a tre, le batterie dei dispositivi Bluetooth collegati: prima orologi, poi cuffie e altro. Android le conserva in `BluetoothDevice.getBatteryLevel()`, un metodo nascosto che si legge via reflection; serve il permesso «Dispositivi nelle vicinanze». Un dispositivo compare solo se comunica la batteria al telefono. In Dettagli → Widget si può nascondere e si vede cosa è stato trovato.
+Fino a tre dispositivi Bluetooth (prima orologi, poi cuffie e altro) compaiono in due posti: nella scheda Stato dell'app, in una sezione «Dispositivi collegati» tra le misure e «Ricarica», e in alto a destra nel widget 4×2 e in quello grande. Android conserva la batteria in `BluetoothDevice.getBatteryLevel()`, un metodo nascosto che si legge via reflection; serve il permesso «Dispositivi nelle vicinanze». Un dispositivo compare solo se comunica la batteria al telefono; se non compare, la sezione dell'app dice perché.
+
+Galaxy Watch e Redmi Watch non danno la batteria al telefono nel modo standard (la tengono le loro app, Galaxy Wearable e Mi Fitness). In Dettagli → Widget c'è «Cerca la batteria degli orologi»: con Shizuku, con comandi fissi, controlla Bluetooth, notifiche, impostazioni e provider delle due app e mostra cosa trova, con un tasto per copiarlo.
+
+Per funzionare anche con l'app chiusa: ogni valore letto o ricevuto (avviso `BATTERY_LEVEL_CHANGED`) viene ricordato e, se il sistema risponde «sconosciuto» mentre il dispositivo è ancora collegato, si usa l'ultimo valore noto; `BluetoothReceiver` e il servizio in tempo reale aggiornano il widget a ogni collegamento/scollegamento e ricontrollano dopo qualche secondo. In Dettagli → Widget si possono nascondere e si vede cosa è stato trovato.
+
+## Sfondo sfocato del widget
+La sfocatura non la disegna l'app: la fa One UI Home dietro lo sfondo del widget, come per i widget Samsung. Serve la vista radice `@android:id/background` con un colore con alfa tra 1 e 254 e `app:widgetStyle="colorful"` con un `app:widgetSize` nel file del widget. L'app sceglie solo il velo: bianco nel tema chiaro e nero in quello scuro (come nelle linee guida di One UI), con opacità iniziale 30% regolabile da Dettagli o tenendo premuto il widget.

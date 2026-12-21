@@ -125,6 +125,35 @@ public class MainActivity extends Activity implements Runnable {
                 });
             }
 
+            /** Cerca dove il telefono tiene la batteria degli orologi; la risposta arriva a showWatches(). */
+            @JavascriptInterface
+            public void findWatches() {
+                slow.execute(() -> {
+                    String text;
+                    IBatteryService s = service;
+                    if (s == null) {
+                        text = "Shizuku non è collegato: aprilo, autorizza l'app e riprova.";
+                    } else {
+                        try {
+                            text = s.findWatches();
+                        } catch (Exception e) {
+                            text = "Errore: " + e.getMessage();
+                        }
+                    }
+                    final String answer = JSONObject.quote(text);
+                    web.post(() -> web.evaluateJavascript("window.showWatches && showWatches(" + answer + ")", null));
+                });
+            }
+
+            /** Copia un testo negli appunti. */
+            @JavascriptInterface
+            public void copyText(String text) {
+                runOnUiThread(() -> {
+                    android.content.ClipboardManager cm = getSystemService(android.content.ClipboardManager.class);
+                    if (cm != null) cm.setPrimaryClip(android.content.ClipData.newPlainText("Batteria", text));
+                });
+            }
+
             /** Informazioni sul telefono; la risposta arriva a showDevice() nella pagina. */
             @JavascriptInterface
             public void loadDevice() {
@@ -492,6 +521,10 @@ public class MainActivity extends Activity implements Runnable {
                 String shizukuState = shizuku();
                 d.put("shizuku", shizukuState);
                 d.put("dump", "ok".equals(shizukuState) ? dump : null);
+                boolean devOn = Devices.enabled(this);
+                d.put("devicesOn", devOn);
+                d.put("devices", devOn ? Devices.json(this) : new JSONArray());
+                d.put("devicesNote", devOn ? Devices.note() : "");
 
                 web.evaluateJavascript("window.update && update(" + d + ")", null);
             } catch (JSONException e) {

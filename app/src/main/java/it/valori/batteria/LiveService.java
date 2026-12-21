@@ -13,7 +13,9 @@ import android.content.SharedPreferences;
 import android.content.pm.ServiceInfo;
 import android.os.BatteryManager;
 import android.os.Build;
+import android.os.Handler;
 import android.os.IBinder;
+import android.os.Looper;
 import android.os.PowerManager;
 import android.os.SystemClock;
 
@@ -25,6 +27,11 @@ public class LiveService extends Service {
     private static final String CHANNEL = "live", PREFS = "settings", KEY = "live";
     private static final int ID = 1;
 
+    private final Handler handler = new Handler(Looper.getMainLooper());
+    private final Runnable recheck = () -> {
+        Devices.invalidate();
+        refresh(false);
+    };
     private long lastUpdate;
     private int lastLevel = -1, lastStatus = -1, lastPlug = -1, lastTemp = Integer.MIN_VALUE;
 
@@ -51,7 +58,15 @@ public class LiveService extends Service {
             } else if (Intent.ACTION_SCREEN_OFF.equals(a)) {
                 return;
             } else {
-                if (a != null && a.startsWith("android.bluetooth.")) Devices.invalidate();
+                if (a != null && a.startsWith("android.bluetooth.")) {
+                    Devices.onEvent(context, intent);
+                    if (android.bluetooth.BluetoothDevice.ACTION_ACL_CONNECTED.equals(a)) {
+                        // Dopo la connessione la batteria arriva con qualche secondo di ritardo.
+                        handler.removeCallbacks(recheck);
+                        handler.postDelayed(recheck, 8_000);
+                        handler.postDelayed(recheck, 40_000);
+                    }
+                }
                 // Schermo acceso, sblocco o cambio di tema: si ridisegna subito.
                 refresh(false);
             }
@@ -84,7 +99,8 @@ public class LiveService extends Service {
         f.addAction(Intent.ACTION_USER_PRESENT);
         f.addAction(Intent.ACTION_CONFIGURATION_CHANGED);
         // Batteria di orologio, cuffie e altri dispositivi collegati.
-        f.addAction("android.bluetooth.device.action.BATTERY_LEVEL_CHANGED");
+        f.addAction(Devices.BATTERY_ACTION);
+        f.addAction(android.bluetooth.BluetoothAdapter.ACTION_STATE_CHANGED);
         f.addAction(android.bluetooth.BluetoothDevice.ACTION_ACL_CONNECTED);
         f.addAction(android.bluetooth.BluetoothDevice.ACTION_ACL_DISCONNECTED);
         if (Build.VERSION.SDK_INT >= 33) registerReceiver(receiver, f, Context.RECEIVER_NOT_EXPORTED);
@@ -129,6 +145,7 @@ public class LiveService extends Service {
 
     @Override
     public void onDestroy() {
+        handler.removeCallbacks(recheck);
         try {
             unregisterReceiver(receiver);
         } catch (RuntimeException ignored) {

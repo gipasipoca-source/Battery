@@ -30,13 +30,15 @@ import java.util.Map;
 public class BatteryWidget extends AppWidgetProvider {
     private static final String REFRESH = "it.valori.batteria.WIDGET_REFRESH";
     static final String PREFS = "widget";
-    static final int DEFAULT_OPACITY = 55;
+    static final int DEFAULT_OPACITY = 30;
 
     @Override
     public void onReceive(Context context, Intent intent) {
         super.onReceive(context, intent);
         String a = intent.getAction();
         if (REFRESH.equals(a)) {
+            // Rilegge anche i dispositivi Bluetooth: il valore in memoria potrebbe essere vecchio.
+            Devices.invalidate();
             updateAll(context);
         } else if (Intent.ACTION_BOOT_COMPLETED.equals(a) || Intent.ACTION_MY_PACKAGE_REPLACED.equals(a)) {
             // Dopo un riavvio o un aggiornamento gli allarmi e il servizio vanno riavviati.
@@ -78,6 +80,15 @@ public class BatteryWidget extends AppWidgetProvider {
         if (ids(context).length == 0) return;
         context.getSystemService(AlarmManager.class).setInexactRepeating(AlarmManager.ELAPSED_REALTIME,
                 SystemClock.elapsedRealtime() + 60_000, 60_000, refresh(context));
+    }
+
+    /** Un aggiornamento singolo tra qualche secondo (il numero distingue più richieste insieme). */
+    static void soon(Context context, long delayMs, int code) {
+        Intent i = new Intent(context, BatteryWidget.class).setAction(REFRESH);
+        PendingIntent p = PendingIntent.getBroadcast(context, code, i,
+                PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
+        context.getSystemService(AlarmManager.class).set(AlarmManager.ELAPSED_REALTIME,
+                SystemClock.elapsedRealtime() + delayMs, p);
     }
 
     static void updateAll(Context context) {
@@ -155,11 +166,13 @@ public class BatteryWidget extends AppWidgetProvider {
         return full(context, i, false);
     }
 
-    /** Sfondo semitrasparente e tocchi, uguali in ogni disposizione. */
+    /** Sfondo con velo semitrasparente (One UI Home lo sfoca) e tocchi, uguali in ogni disposizione. */
     private static RemoteViews base(Context context, Info i, int layout) {
         RemoteViews v = new RemoteViews(context.getPackageName(), layout);
         int light = Color.argb(i.alpha, 255, 255, 255);
-        int dark = i.amoled ? Color.argb(i.alpha, 0, 0, 0) : Color.argb(i.alpha, 23, 23, 26);
+        // Come i widget Samsung: One UI Home sfoca lo sfondo e sopra mette un velo bianco (tema chiaro)
+        // o nero (tema scuro); qui si sceglie solo quanto è fitto, con il cursore dell'opacità.
+        int dark = Color.argb(i.alpha, 0, 0, 0);
         if (Build.VERSION.SDK_INT >= 31 && !i.manual) {
             // Automatico: lo sfondo cambia da solo con il tema di Android.
             v.setColorInt(android.R.id.background, "setBackgroundColor", light, dark);
