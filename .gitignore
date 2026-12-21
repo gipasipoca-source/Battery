@@ -1,0 +1,16 @@
+# Compilazione e strumenti
+build/
+.gradle/
+.idea/
+*.iml
+local.properties
+.DS_Store
+captures/
+
+# Chiavi e credenziali: non vanno mai nel progetto
+keystore.properties
+*.jks
+*.keystore
+*.p12
+*.pem
+*.key

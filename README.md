@@ -1,6 +1,6 @@
 # Battery
 
-App Android (10 o successivo) che mostra i valori della batteria. Non chiede permessi.
+App Android (10 o successivo) che mostra i valori della batteria. Per pubblicarla su Google Play vedi `RELEASE.md`.
 
 ## Compilare su GitHub (anche dal telefono)
 1. Carica in un repository tutto il contenuto di questa cartella, compresa `.github`.
@@ -10,11 +10,11 @@ App Android (10 o successivo) che mostra i valori della batteria. Non chiede per
 ## Cicli di carica sui Samsung
 Avvia Shizuku (o Shizuku Next), apri l'app e consenti l'accesso.
 
-## Firma
-Il segreto `KEYSTORE_B64` contiene la chiave di firma. Senza, l'APK usa una firma temporanea e la Release non viene aggiornata.
+## Firma delle compilazioni su GitHub
+I segreti `KEYSTORE_B64` (la chiave in base64) e `KEYSTORE_PASSWORD` danno la firma fissa. Senza uno dei due, l'APK usa una firma temporanea e la Release non viene aggiornata. La chiave e la password non stanno mai nel progetto.
 
 ## Compilare con Android Studio
-Apri la cartella, attendi la sincronizzazione e premi **Run**.
+Apri la cartella, attendi la sincronizzazione e premi **Run**. Il Gradle wrapper è incluso (`./gradlew`, su Windows `gradlew.bat`).
 
 ## Widget
 Tieni premuto sulla Home, Widget, Batteria. Si ridimensiona a qualsiasi misura: dal quadratino 1×1 al 4×4 cambia da solo la disposizione (piccolo con archi per batteria e temperatura, striscia, quadrato con i valori, versione completa). L'opacità dello sfondo si regola nella scheda Dettagli; la sfocatura è quella di One UI Home. Con «Aggiornamento in tempo reale» (attivo di default) un servizio con una notifica silenziosa tiene il widget aggiornato a ogni variazione; da spento si aggiorna circa una volta al minuto.

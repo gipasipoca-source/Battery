@@ -2,7 +2,15 @@ plugins {
     id 'com.android.application'
 }
 
-// Firma fissa: la chiave arriva da un segreto di GitHub, non sta nel repository.
+// Nessuna chiave né password sta nel progetto. Vengono lette solo a compilazione, da:
+//  - firma di rilascio (Google Play): file keystore.properties nella cartella principale (non incluso,
+//    vedi keystore.properties.example) oppure variabili d'ambiente RELEASE_STORE_FILE,
+//    RELEASE_STORE_PASSWORD, RELEASE_KEY_ALIAS, RELEASE_KEY_PASSWORD;
+//  - firma fissa delle compilazioni di prova su GitHub: variabili KEYSTORE_FILE, KEYSTORE_PASSWORD, KEYSTORE_ALIAS.
+def releaseProps = new Properties()
+def releaseFile = rootProject.file('keystore.properties')
+if (releaseFile.exists()) releaseFile.withInputStream { releaseProps.load(it) }
+def releaseValue = { String key, String env -> releaseProps.getProperty(key) ?: System.getenv(env) }
 def keystore = System.getenv('KEYSTORE_FILE')
 
 android {
@@ -13,8 +21,8 @@ android {
         applicationId 'it.valori.batteria'
         minSdk 29
         targetSdk 34
-        versionCode 21
-        versionName '2.7'
+        versionCode 22
+        versionName '2.7.1'
     }
 
     buildFeatures {
@@ -26,9 +34,33 @@ android {
         debug {
             if (keystore) {
                 storeFile file(keystore)
-                storePassword 'batteria'
-                keyAlias 'batteria'
-                keyPassword 'batteria'
+                storePassword System.getenv('KEYSTORE_PASSWORD')
+                keyAlias System.getenv('KEYSTORE_ALIAS') ?: 'batteria'
+                keyPassword System.getenv('KEYSTORE_PASSWORD')
+            }
+        }
+        release {
+            def storePath = releaseValue('storeFile', 'RELEASE_STORE_FILE')
+            if (storePath) {
+                storeFile rootProject.file(storePath)
+                storePassword releaseValue('storePassword', 'RELEASE_STORE_PASSWORD')
+                keyAlias releaseValue('keyAlias', 'RELEASE_KEY_ALIAS')
+                keyPassword releaseValue('keyPassword', 'RELEASE_KEY_PASSWORD') ?: releaseValue('storePassword', 'RELEASE_STORE_PASSWORD')
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            // Codice e risorse non vengono ridotti: l'app usa Shizuku, reflection e un ponte WebView
+            // che non ho potuto provare con R8 su un telefono, quindi si compila esattamente il codice provato.
+            minifyEnabled false
+            shrinkResources false
+            debuggable false
+            if (signingConfigs.release.storeFile) {
+                signingConfig signingConfigs.release
+            } else {
+                logger.warn('Release senza firma: crea keystore.properties (vedi RELEASE.md) per firmare.')
             }
         }
     }

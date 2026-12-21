@@ -73,7 +73,7 @@ public class WidgetSettingsActivity extends Activity {
         row.addView(value);
         card.addView(row);
 
-        PillSlider slider = new PillSlider(this, opacity, accent, trackColor, cardColor);
+        PillSlider slider = new PillSlider(this, opacity, accent, trackColor, 0xFFFFFFFF);
         slider.setOnValue(v -> {
             value.setText(v + "%");
             prefs.edit().putInt("opacity", v).apply();
@@ -103,7 +103,7 @@ public class WidgetSettingsActivity extends Activity {
         BatteryWidget.schedule(this);
     }
 
-    /** Cursore a pillola: parte blu fino al pallino, che ha un anello blu e il centro chiaro. */
+    /** Cursore a pillola: parte blu fino al pallino, che è bianco con un anello blu. */
     private static final class PillSlider extends View {
         interface Listener {
             void onValue(int v);
@@ -132,16 +132,25 @@ public class WidgetSettingsActivity extends Activity {
 
         @Override
         protected void onDraw(Canvas canvas) {
-            float h = getHeight(), r = h / 2f, x0 = r, x1 = getWidth() - r;
+            float w = getWidth(), h = getHeight(), r = h / 2f;
+            // Il centro del pallino corre da r a w - r.
+            float x0 = r, x1 = w - r;
             float cx = x0 + value / 100f * (x1 - x0);
             paint.setStyle(Paint.Style.FILL);
+            // Binario: pillola a tutta larghezza.
             paint.setColor(track);
-            rect.set(x0, 0, x1, h);
+            rect.set(0, 0, w, h);
             canvas.drawRoundRect(rect, r, r, paint);
+            // Parte blu: cerchio a sinistra, rettangolo, cerchio sotto il pallino. Con il cursore a 0%
+            // i due cerchi coincidono e non sporge nulla; il binario non si vede a sinistra del pallino.
             paint.setColor(accent);
-            rect.set(x0, 0, cx + r, h);
-            canvas.drawRoundRect(rect, r, r, paint);
+            canvas.drawCircle(x0, r, r, paint);
+            if (cx > x0) {
+                rect.set(x0, 0, cx, h);
+                canvas.drawRect(rect, paint);
+            }
             canvas.drawCircle(cx, r, r, paint);
+            // Pallino pieno (bianco in ogni tema): niente sfondo che traspare al centro.
             paint.setColor(inner);
             canvas.drawCircle(cx, r, r - ring, paint);
         }

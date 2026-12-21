@@ -1,0 +1,35 @@
+# Pubblicare Batteria su Google Play
+
+Versione del progetto: 2.7.1 (versionCode 22). In questo progetto non c'è nessuna chiave né password.
+
+## 1. Aprire il progetto
+- Android Studio recente (Ladybug o successivo). Il JDK 17 è incluso e l'SDK Platform 34 lo propone da solo.
+- File → Open → cartella del progetto. `local.properties` lo crea Android Studio.
+- Il Gradle wrapper è incluso (Gradle 8.10.2) e al primo avvio scarica quello giusto.
+
+## 2. Chiave di caricamento (una volta sola, solo tua)
+```
+keytool -genkeypair -v -keystore chiave-di-caricamento.jks -alias batteria -keyalg RSA -keysize 2048 -validity 10000
+```
+- Tieni il file `.jks` e le password fuori dal progetto e in un posto sicuro (se le perdi serve il supporto di Google Play per reimpostare la chiave).
+- Copia `keystore.properties.example` in `keystore.properties`, nella cartella principale, e compila i quattro valori. Il file è già escluso da `.gitignore`.
+- In Play Console usa «Firma delle app di Play»: Google custodisce la chiave finale, tu carichi con questa chiave di caricamento.
+
+## 3. Compilare la Release
+- Bundle per Google Play: `./gradlew bundleRelease` → `app/build/outputs/bundle/release/app-release.aab`.
+- APK per provarlo sul telefono: `./gradlew assembleRelease` → `app/build/outputs/apk/release/app-release.apk`.
+- Da Android Studio: Build → Generate Signed App Bundle / APK.
+- Senza `keystore.properties` i file escono **senza firma** e Google Play li rifiuta (Gradle lo avvisa).
+- La Release non riduce il codice (niente R8): l'app usa Shizuku, reflection e un ponte WebView, e così si compila esattamente il codice provato.
+
+## 4. Cosa blocca o rallenta la pubblicazione
+1. **targetSdk 34 non basta più.** Dal 31 agosto 2026 Google Play richiede targetSdk 36 (Android 16) per nuove app e aggiornamenti. Alzarlo richiede compileSdk 36, un Android Gradle Plugin più recente e una revisione dell'interfaccia (le versioni nuove di Android forzano il disegno sotto le barre di sistema). Non l'ho fatto per non cambiare il comportamento provato dell'app.
+2. **`QUERY_ALL_PACKAGES`** (nomi e icone delle app in Consumi): Google Play richiede una dichiarazione in Play Console con la giustificazione; può essere rifiutata.
+3. **Servizio in primo piano di tipo `specialUse`** (widget in tempo reale): va compilata la dichiarazione dei servizi in primo piano, con la spiegazione.
+4. **Permessi `BLUETOOTH_CONNECT` e `POST_NOTIFICATIONS`**: spiegali nella scheda dell'app.
+5. **Informativa sulla privacy** (serve un indirizzo web) e modulo **Sicurezza dei dati**: l'app non ha il permesso Internet e non invia dati, tutto resta sul telefono.
+6. **Shizuku**: il limite di carica Samsung e i cicli di carica funzionano solo con Shizuku avviato. Scrivilo nella descrizione.
+7. **Materiali della scheda**: icona 512×512 PNG, immagine di presentazione 1024×500, screenshot del telefono, categoria e classificazione dei contenuti.
+
+## Compilazione su GitHub
+`.github/workflows/apk.yml` compila debug, release e bundle a ogni push. I segreti opzionali `KEYSTORE_B64` e `KEYSTORE_PASSWORD` danno la firma fissa alle compilazioni di prova.

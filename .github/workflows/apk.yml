@@ -12,23 +12,27 @@ jobs:
           distribution: temurin
           java-version: '17'
       - uses: gradle/actions/setup-gradle@v5
-        with:
-          gradle-version: '8.10.2'
       - name: Prepara la firma
         env:
           KEYSTORE_B64: ${{ secrets.KEYSTORE_B64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
         run: |
-          if [ -n "$KEYSTORE_B64" ]; then
+          if [ -n "$KEYSTORE_B64" ] && [ -n "$KEYSTORE_PASSWORD" ]; then
             clean=$(printf '%s' "$KEYSTORE_B64" | tr -cd 'A-Za-z0-9+/=')
             file="$RUNNER_TEMP/batteria.p12"
             if printf '%s' "$clean" | base64 -d > "$file" 2>/dev/null \
-               && keytool -list -keystore "$file" -storepass batteria >/dev/null 2>&1; then
+               && keytool -list -keystore "$file" -storepass "$KEYSTORE_PASSWORD" >/dev/null 2>&1; then
               echo "KEYSTORE_FILE=$file" >> "$GITHUB_ENV"
             else
               echo "::warning title=Firma::KEYSTORE_B64 non valido: uso una firma temporanea"
             fi
           fi
-      - run: gradle assembleDebug
+      - name: Compila (debug)
+        env:
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+        run: ./gradlew assembleDebug
+      - name: Verifica la compilazione Release (APK e bundle, senza firma)
+        run: ./gradlew assembleRelease bundleRelease
       - uses: actions/upload-artifact@v6
         with:
           name: batteria-apk
