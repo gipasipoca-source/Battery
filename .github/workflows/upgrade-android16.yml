@@ -1,0 +1,169 @@
+name: Aggiorna Batteria ad Android 16
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  upgrade:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Scarica il progetto
+        uses: actions/checkout@v6
+        with:
+          ref: app-batteria
+
+      - name: Configura Java
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Configura Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Installa SDK Android 16
+        run: |
+          yes | sdkmanager --licenses >/dev/null
+          sdkmanager "platforms;android-36" "build-tools;36.0.0"
+
+      - name: Configura Gradle
+        uses: gradle/actions/setup-gradle@v5
+
+      - name: Aggiorna il progetto per Android 16
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import base64
+
+          p = Path('app/build.gradle')
+          s = p.read_text()
+          if 'compileSdk 34' not in s or 'targetSdk 34' not in s:
+              raise SystemExit('I valori SDK attesi non sono presenti: nessuna modifica applicata.')
+          s = s.replace('compileSdk 34', 'compileSdk 36').replace('targetSdk 34', 'targetSdk 36')
+          p.write_text(s)
+
+          p = Path('app/src/main/java/it/valori/batteria/MainActivity.java')
+          s = p.read_text()
+          if 'import android.view.WindowInsets;' not in s:
+              s = s.replace('import android.view.WindowInsetsController;',
+                            'import android.view.WindowInsets;\nimport android.view.WindowInsetsController;')
+          start = s.index('    /** Colori di finestra, barre di sistema e sfondo della pagina secondo il tema scelto. */')
+          end = s.index('\n    @Override\n    protected void onPause()', start)
+          method = """    /** Colori di finestra e gestione edge-to-edge richiesta da Android 15/16. */
+          private void applyChrome() {
+              boolean night = Theme.night(this);
+              int bg = night ? Theme.BG_DARK : Theme.BG_LIGHT;
+              Window w = getWindow();
+              w.setBackgroundDrawable(new ColorDrawable(bg));
+              if (Build.VERSION.SDK_INT >= 35) {
+                  // Android 15+ impone edge-to-edge: applichiamo gli inset al contenuto WebView.
+                  w.setDecorFitsSystemWindows(false);
+                  w.setStatusBarColor(android.graphics.Color.TRANSPARENT);
+                  w.setNavigationBarColor(android.graphics.Color.TRANSPARENT);
+                  w.setStatusBarContrastEnforced(false);
+                  w.setNavigationBarContrastEnforced(false);
+                  if (web != null) {
+                      web.setOnApplyWindowInsetsListener((v, insets) -> {
+                          android.graphics.Insets bars = insets.getInsets(
+                                  WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout());
+                          v.setPadding(bars.left, bars.top, bars.right, bars.bottom);
+                          return insets;
+                      });
+                      web.requestApplyInsets();
+                  }
+              } else {
+                  w.setStatusBarColor(bg);
+                  w.setNavigationBarColor(bg);
+              }
+              if (web != null) web.setBackgroundColor(bg);
+              if (Build.VERSION.SDK_INT >= 30) {
+                  WindowInsetsController c = w.getInsetsController();
+                  if (c != null) {
+                      int light = WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS
+                              | WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS;
+                      c.setSystemBarsAppearance(night ? 0 : light, light);
+                  }
+              } else {
+                  View d = w.getDecorView();
+                  int light = View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
+                  d.setSystemUiVisibility(night ? d.getSystemUiVisibility() & ~light : d.getSystemUiVisibility() | light);
+              }
+          }
+          """
+          s = s[:start] + method + s[end:]
+          p.write_text(s)
+
+          # Base64 evita che GitHub espanda i riferimenti ai secrets contenuti nella workflow generata.
+          apk_workflow = base64.b64decode('bmFtZTogQmF0dGVyaWEgUmVsZWFzZQoKb246CiAgcHVzaDoKICAgIGJyYW5jaGVzOgogICAgICAtIGFwcC1iYXR0ZXJpYQogIHdvcmtmbG93X2Rpc3BhdGNoOgoKam9iczoKICBidWlsZDoKICAgIHJ1bnMtb246IHVidW50dS1sYXRlc3QKICAgIHBlcm1pc3Npb25zOgogICAgICBjb250ZW50czogcmVhZAogICAgc3RlcHM6CiAgICAgIC0gbmFtZTogU2NhcmljYSBpbCBwcm9nZXR0bwogICAgICAgIHVzZXM6IGFjdGlvbnMvY2hlY2tvdXRAdjYKICAgICAgLSBuYW1lOiBDb25maWd1cmEgSmF2YQogICAgICAgIHVzZXM6IGFjdGlvbnMvc2V0dXAtamF2YUB2NQogICAgICAgIHdpdGg6CiAgICAgICAgICBkaXN0cmlidXRpb246IHRlbXVyaW4KICAgICAgICAgIGphdmEtdmVyc2lvbjogJzE3JwogICAgICAtIG5hbWU6IENvbmZpZ3VyYSBBbmRyb2lkIFNESwogICAgICAgIHVzZXM6IGFuZHJvaWQtYWN0aW9ucy9zZXR1cC1hbmRyb2lkQHYzCiAgICAgIC0gbmFtZTogSW5zdGFsbGEgU0RLIEFuZHJvaWQgMTYKICAgICAgICBydW46IHwKICAgICAgICAgIHllcyB8IHNka21hbmFnZXIgLS1saWNlbnNlcyA+L2Rldi9udWxsCiAgICAgICAgICBzZGttYW5hZ2VyICJwbGF0Zm9ybXM7YW5kcm9pZC0zNiIgImJ1aWxkLXRvb2xzOzM2LjAuMCIKICAgICAgLSBuYW1lOiBDb25maWd1cmEgR3JhZGxlCiAgICAgICAgdXNlczogZ3JhZGxlL2FjdGlvbnMvc2V0dXAtZ3JhZGxlQHY1CiAgICAgIC0gbmFtZTogUHJlcGFyYSBsYSBjaGlhdmUgZGkgY2FyaWNhbWVudG8gKGZhY29sdGF0aXZhKQogICAgICAgIGVudjoKICAgICAgICAgIEtFWVNUT1JFX0I2NDogJHt7IHNlY3JldHMuS0VZU1RPUkVfQjY0IH19CiAgICAgICAgcnVuOiB8CiAgICAgICAgICBpZiBbIC1uICIkS0VZU1RPUkVfQjY0IiBdOyB0aGVuCiAgICAgICAgICAgIHByaW50ZiAnJXMnICIkS0VZU1RPUkVfQjY0IiB8IGJhc2U2NCAtLWRlY29kZSA+ICIkUlVOTkVSX1RFTVAvYmF0dGVyaWEtdXBsb2FkLmprcyIKICAgICAgICAgICAgY2htb2QgNjAwICIkUlVOTkVSX1RFTVAvYmF0dGVyaWEtdXBsb2FkLmprcyIKICAgICAgICAgICAgZWNobyAiUkVMRUFTRV9TVE9SRV9GSUxFPSRSVU5ORVJfVEVNUC9iYXR0ZXJpYS11cGxvYWQuamtzIiA+PiAiJEdJVEhVQl9FTlYiCiAgICAgICAgICBlbHNlCiAgICAgICAgICAgIGVjaG8gIjo6d2FybmluZzo6Q2hpYXZlIG5vbiBjb25maWd1cmF0YTogQVBLIGUgQUFCIHNhcmFubm8gc2VuemEgZmlybWEuIgogICAgICAgICAgZmkKICAgICAgLSBuYW1lOiBDb21waWxhIEFQSyBlIEFBQiBSZWxlYXNlCiAgICAgICAgZW52OgogICAgICAgICAgUkVMRUFTRV9TVE9SRV9QQVNTV09SRDogJHt7IHNlY3JldHMuUkVMRUFTRV9TVE9SRV9QQVNTV09SRCB9fQogICAgICAgICAgUkVMRUFTRV9LRVlfQUxJQVM6ICR7eyBzZWNyZXRzLlJFTEVBU0VfS0VZX0FMSUFTIH19CiAgICAgICAgICBSRUxFQVNFX0tFWV9QQVNTV09SRDogJHt7IHNlY3JldHMuUkVMRUFTRV9LRVlfUEFTU1dPUkQgfX0KICAgICAgICBydW46IHwKICAgICAgICAgIGNobW9kICt4IGdyYWRsZXcKICAgICAgICAgIC4vZ3JhZGxldyBhc3NlbWJsZVJlbGVhc2UgYnVuZGxlUmVsZWFzZQogICAgICAtIG5hbWU6IFZlcmlmaWNhIGZpcm1hIEFQSyAoc2UgcHJlc2VudGUpCiAgICAgICAgcnVuOiB8CiAgICAgICAgICBpZiBbIC1mIGFwcC9idWlsZC9vdXRwdXRzL2Fway9yZWxlYXNlL2FwcC1yZWxlYXNlLmFwayBdOyB0aGVuCiAgICAgICAgICAgICIkQU5EUk9JRF9IT01FL2J1aWxkLXRvb2xzLzM2LjAuMC9hcGtzaWduZXIiIHZlcmlmeSAtLXZlcmJvc2UgYXBwL2J1aWxkL291dHB1dHMvYXBrL3JlbGVhc2UvYXBwLXJlbGVhc2UuYXBrCiAgICAgICAgICBlbHNlCiAgICAgICAgICAgIGVjaG8gIjo6d2FybmluZzo6QVBLIG5vbiBmaXJtYXRvOiBhZ2dpdW5naSBpIHNlZ3JldGkgZGkgZmlybWEgR2l0SHViLiIKICAgICAgICAgIGZpCiAgICAgIC0gbmFtZTogQ2FyaWNhIEFQSyBlIEFBQgogICAgICAgIHVzZXM6IGFjdGlvbnMvdXBsb2FkLWFydGlmYWN0QHY0CiAgICAgICAgd2l0aDoKICAgICAgICAgIG5hbWU6IEJhdHRlcmlhLVJlbGVhc2UKICAgICAgICAgIHBhdGg6IHwKICAgICAgICAgICAgYXBwL2J1aWxkL291dHB1dHMvYXBrL3JlbGVhc2UvKi5hcGsKICAgICAgICAgICAgYXBwL2J1aWxkL291dHB1dHMvYnVuZGxlL3JlbGVhc2UvKi5hYWIKICAgICAgICAgIGlmLW5vLWZpbGVzLWZvdW5kOiBlcnJvcgo=').decode()
+          Path('.github/workflows/apk.yml').write_text(apk_workflow)
+          PY
+
+      - name: Prepara la chiave di caricamento (facoltativa)
+        env:
+          KEYSTORE_B64: ${{ secrets.KEYSTORE_B64 }}
+        run: |
+          if [ -n "$KEYSTORE_B64" ]; then
+            printf '%s' "$KEYSTORE_B64" | base64 --decode > "$RUNNER_TEMP/batteria-upload.jks"
+            chmod 600 "$RUNNER_TEMP/batteria-upload.jks"
+            echo "RELEASE_STORE_FILE=$RUNNER_TEMP/batteria-upload.jks" >> "$GITHUB_ENV"
+          else
+            echo "::warning::Chiave non configurata: la build sarà senza firma."
+          fi
+
+      - name: Compila APK e AAB Release
+        env:
+          RELEASE_STORE_PASSWORD: ${{ secrets.RELEASE_STORE_PASSWORD }}
+          RELEASE_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
+          RELEASE_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleRelease bundleRelease
+          if [ -f app/build/outputs/apk/release/app-release.apk ]; then
+            "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose app/build/outputs/apk/release/app-release.apk
+          fi
+
+      - name: Carica APK e AAB
+        uses: actions/upload-artifact@v4
+        with:
+          name: Batteria-Release-Android16
+          path: |
+            app/build/outputs/apk/release/*.apk
+            app/build/outputs/bundle/release/*.aab
+          if-no-files-found: error
+
+      - name: Salva le modifiche sul ramo app-batteria
+        run: |
+          git diff --check
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          cat > RELEASE.md <<'DOC'
+          # Pubblicare Batteria su Google Play
+
+          Progetto 2.7.1, `versionCode 22`, package `it.valori.batteria`.
+
+          ## Build
+          Il progetto usa Android 16 (API 36), Android Gradle Plugin 8.9.1 e Gradle 8.11.1. GitHub Actions genera APK e AAB Release.
+
+          ## Firma per Google Play
+          Non caricare mai chiavi o password nel repository. La workflow accetta questi GitHub Actions Secrets:
+          - `KEYSTORE_B64`: contenuto del file JKS codificato in Base64, senza interruzioni di riga.
+          - `RELEASE_STORE_PASSWORD`: password del keystore.
+          - `RELEASE_KEY_ALIAS`: alias della chiave.
+          - `RELEASE_KEY_PASSWORD`: password della chiave.
+
+          Se i segreti non sono configurati, i pacchetti Release sono senza firma e non possono essere caricati su Google Play. Conserva una copia sicura del file JKS e delle password.
+
+          ## Requisiti Play Console
+          - La nuova app deve avere come target API 36 o superiore.
+          - Dichiarare e giustificare `QUERY_ALL_PACKAGES` (nomi e icone nella scheda Consumi); Google può richiedere una verifica o rifiutare l'uso.
+          - Dichiarare il servizio in primo piano `specialUse` usato per il widget in tempo reale.
+          - Compilare la sezione Sicurezza dei dati, fornire una privacy policy pubblica e preparare icona, grafica e screenshot.
+          - Le funzioni che leggono cicli, salute avanzata e limite di carica Samsung richiedono Shizuku attivo e autorizzato.
+          DOC
+          rm -f .github/workflows/upgrade-android16.yml
+          git add -A
+          git commit -m "Aggiorna Batteria ad Android 16 e prepara la firma release"
+          git push origin HEAD:app-batteria
