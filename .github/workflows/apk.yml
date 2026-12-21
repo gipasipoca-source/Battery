@@ -1,4 +1,3 @@
-
 name: Batteria Release
 
 on:
@@ -26,7 +25,19 @@ jobs:
       - name: Configura Gradle
         uses: gradle/actions/setup-gradle@v5
 
-      - name: Compila APK e AAB Release
+      - name: Prepara keystore di firma
+        env:
+          KEYSTORE_B64: ${{ secrets.KEYSTORE_B64 }}
+        run: |
+          echo "$KEYSTORE_B64" | base64 --decode > "$RUNNER_TEMP/batteria-upload.p12"
+          test -s "$RUNNER_TEMP/batteria-upload.p12"
+
+      - name: Compila APK e AAB Release firmati
+        env:
+          RELEASE_STORE_FILE: ${{ runner.temp }}/batteria-upload.p12
+          RELEASE_STORE_PASSWORD: ${{ secrets.RELEASE_STORE_PASSWORD }}
+          RELEASE_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
+          RELEASE_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
         run: |
           chmod +x gradlew
           ./gradlew assembleRelease bundleRelease
