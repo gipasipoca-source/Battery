@@ -23,6 +23,8 @@ jobs:
 
       - name: Configura Android SDK
         uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools
 
       - name: Installa SDK Android 16
         run: |
