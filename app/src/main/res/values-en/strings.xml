@@ -89,6 +89,6 @@
     <string name="media">Media</string>
     <string name="system_service">System service (</string>
     <string name="background_opacity">Background opacity</string>
-    <string name="the_lower_it_is_the_more_of_the_blurre">The lower it is, the more of the blurred phone background shows through.</string>
+    <string name="the_lower_it_is_the_more_of_the_blurre">The lower it is, the more of the phone background shows through. At 0% the widget is fully transparent.</string>
     <string name="invalid_value">Invalid value</string>
 </resources>

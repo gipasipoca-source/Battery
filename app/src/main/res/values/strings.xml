@@ -89,6 +89,6 @@
     <string name="media">Multimedia</string>
     <string name="system_service">Servizio di sistema (</string>
     <string name="background_opacity">Opacità dello sfondo</string>
-    <string name="the_lower_it_is_the_more_of_the_blurre">Più è bassa, più si vede la sfocatura dello sfondo del telefono.</string>
+    <string name="the_lower_it_is_the_more_of_the_blurre">Più è bassa, più si vede lo sfondo del telefono. A 0% il widget è del tutto trasparente.</string>
     <string name="invalid_value">Valore non valido</string>
 </resources>
