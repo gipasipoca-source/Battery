@@ -1,0 +1,161 @@
+name: Batteria Pubblica Release
+
+# Parte solo a mano (Actions, Batteria Pubblica Release, Run workflow): mai in automatico a ogni push.
+# Prende l'APK firmato dall'ultima esecuzione riuscita di "Batteria Release" (apk.yml) sul ramo app-batteria,
+# controlla firma e versione, e crea la Release su GitHub con solo quell'APK. Non cambia il codice dell'app.
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Versione da pubblicare, uguale a versionName in app/build.gradle (per esempio 2.8.3)
+        required: true
+        default: '2.8.3'
+        type: string
+
+# Permessi minimi: contents per creare tag e Release, actions per scaricare l'artefatto.
+permissions:
+  contents: write
+  actions: read
+
+jobs:
+  release:
+    name: Crea la Release
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        shell: bash
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      VERSION: ${{ inputs.version }}
+
+    steps:
+      - name: Controlla la versione e che tag e Release non esistano già
+        run: |
+          if ! [[ "$VERSION" =~ ^[0-9]+(\.[0-9]+)+$ ]]; then
+            echo "::error::La versione \"$VERSION\" non è valida: usa solo numeri separati da punti, per esempio 2.8.3."
+            exit 1
+          fi
+          TAG="v$VERSION"
+          # Ogni risposta è letta con un comando a parte: se GitHub dà errore il passaggio si ferma,
+          # non si scambia un errore per "non esiste".
+          FOUND_TAG="$(gh api "repos/$GH_REPO/git/matching-refs/tags/$TAG" --jq ".[] | select(.ref == \"refs/tags/$TAG\") | .ref")"
+          if [ -n "$FOUND_TAG" ]; then
+            echo "::error::Il tag $TAG esiste già: non creo niente e non sovrascrivo niente."
+            exit 1
+          fi
+          FOUND_RELEASE="$(gh api "repos/$GH_REPO/releases" --paginate --jq ".[] | select(.tag_name == \"$TAG\") | .tag_name")"
+          if [ -n "$FOUND_RELEASE" ]; then
+            echo "::error::La Release $TAG esiste già: non creo niente e non sovrascrivo niente."
+            exit 1
+          fi
+          echo "Il tag e la Release $TAG non esistono: si può procedere."
+
+      - name: Trova l'ultima esecuzione riuscita di Batteria Release
+        run: |
+          RUN="$(gh run list --workflow apk.yml --branch app-batteria --status success --limit 1 \
+            --json databaseId,headSha --jq '.[0] | "\(.databaseId) \(.headSha)"')"
+          if [ -z "$RUN" ] || [ "$RUN" = "null null" ]; then
+            echo "::error::Non c'è nessuna esecuzione riuscita di Batteria Release sul ramo app-batteria."
+            exit 1
+          fi
+          echo "RUN_ID=${RUN% *}" >> "$GITHUB_ENV"
+          echo "RUN_SHA=${RUN#* }" >> "$GITHUB_ENV"
+          echo "Esecuzione ${RUN% *}, commit ${RUN#* }"
+
+      - name: Scarica l'artefatto Batteria-Release
+        run: |
+          if ! gh run download "$RUN_ID" --name Batteria-Release --dir artifact; then
+            echo "::error::Non riesco a scaricare l'artefatto Batteria-Release dell'esecuzione $RUN_ID (forse è scaduto)."
+            exit 1
+          fi
+          echo "File scaricati:"
+          find artifact -type f | sort
+
+      - name: Prendi solo l'APK firmato (non l'AAB)
+        run: |
+          mapfile -t APKS < <(find artifact -type f -name '*.apk' | sort)
+          if [ "${#APKS[@]}" -ne 1 ]; then
+            echo "::error::Mi aspetto esattamente un APK nell'artefatto, ne ho trovati ${#APKS[@]}:"
+            printf '%s\n' "${APKS[@]}"
+            exit 1
+          fi
+          echo "APK=${APKS[0]}" >> "$GITHUB_ENV"
+          echo "APK scelto: ${APKS[0]}"
+
+      - name: Verifica firma e versione dell'APK
+        run: |
+          SDK="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          BT="$(ls -d "$SDK"/build-tools/*/ | sort -V | tail -n 1)"
+          BT="${BT%/}"
+          if [ ! -x "$BT/apksigner" ] || [ ! -x "$BT/aapt2" ]; then
+            echo "::error::Non trovo apksigner e aapt2 in $SDK/build-tools."
+            exit 1
+          fi
+          echo "Strumenti Android: $BT"
+
+          # Firma: apksigner esce con errore se l'APK non è firmato o la firma non è valida.
+          if ! CERTS="$("$BT/apksigner" verify --verbose --print-certs "$APK" 2>&1)"; then
+            echo "$CERTS"
+            echo "::error::L'APK non è firmato correttamente."
+            exit 1
+          fi
+          echo "$CERTS" | grep -E 'Verifies|Verified using|Number of signers|certificate SHA-256 digest'
+          if echo "$CERTS" | grep -q 'CN=Android Debug'; then
+            echo "::error::L'APK è firmato con la chiave di debug, non con quella di rilascio."
+            exit 1
+          fi
+
+          # Nome del pacchetto e versione scritti nell'APK.
+          PKG_LINE="$("$BT/aapt2" dump badging "$APK" | grep -m1 '^package:')"
+          APK_PACKAGE="$(printf '%s\n' "$PKG_LINE" | sed -n "s/^package: name='\([^']*\)'.*/\1/p")"
+          APK_VERSION="$(printf '%s\n' "$PKG_LINE" | sed -n "s/.* versionName='\([^']*\)'.*/\1/p")"
+          echo "Pacchetto: $APK_PACKAGE, versionName: $APK_VERSION"
+          if [ "$APK_PACKAGE" != "it.valori.batteria" ]; then
+            echo "::error::Il pacchetto dell'APK è \"$APK_PACKAGE\", non it.valori.batteria."
+            exit 1
+          fi
+          if [ "$APK_VERSION" != "$VERSION" ]; then
+            echo "::error::La versionName dell'APK è \"$APK_VERSION\", ma hai chiesto \"$VERSION\". Non creo niente."
+            exit 1
+          fi
+          echo "APK firmato e con la versione giusta ($APK_VERSION)."
+
+      - name: Crea la Release
+        run: |
+          TAG="v$VERSION"
+          # Stesso APK, con un nome chiaro per chi lo scarica.
+          NAME="Battery-$VERSION.apk"
+          cp "$APK" "$NAME"
+
+          cat > notes.md <<EOF
+          Free and open source battery app for Android.
+
+          ## Features
+          - Charge limit on Samsung phones with Shizuku: choose a level from 50% to 100% and charging really stops there
+          - Resizable home screen widget, from 1x1 to 4x4
+          - Battery usage chart for the last 6, 24 or 48 hours
+          - Light, dark and AMOLED themes
+          - Battery level of connected Bluetooth devices
+          - Works without Shizuku: it only unlocks the advanced features
+          - Android 10 or later
+          - No ads and no tracking
+
+          Open source, licensed under GPL-3.0.
+
+          Download the APK below, open it on your phone and install it. Android may ask you to allow installing apps from your browser or file manager.
+          EOF
+
+          URL="$(gh release create "$TAG" "$NAME" \
+            --title "Battery $VERSION" \
+            --notes-file notes.md \
+            --target "$RUN_SHA")"
+          echo "Release creata: $URL"
+          echo "Allegato: $NAME"
+          {
+            echo "### Release creata"
+            echo
+            echo "$URL"
+            echo
+            echo "Allegato: \`$NAME\`"
+          } >> "$GITHUB_STEP_SUMMARY"
