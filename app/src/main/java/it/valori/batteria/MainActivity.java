@@ -413,16 +413,34 @@ public class MainActivity extends Activity implements Runnable {
             String[] all = pm.getPackagesForUid(uid);
             if (all != null && all.length > 0) pkg = all[0];
         }
-        if (pkg.isEmpty()) return a.put("name", Lang.s(this, R.string.removed_app));
+        if (pkg.isEmpty()) return a.put("name", Lang.s(this, R.string.removed_app)).put("icon", genericIcon(pm));
         try {
             ApplicationInfo info = pm.getApplicationInfo(pkg, 0);
             a.put("name", String.valueOf(info.loadLabel(pm)));
             a.put("pkg", pkg);
             a.put("icon", icon(pm, info));
-        } catch (PackageManager.NameNotFoundException e) {
-            a.put("name", pkg);
+        } catch (PackageManager.NameNotFoundException | RuntimeException e) {
+            // Senza QUERY_ALL_PACKAGES Android nasconde le app senza icona nel launcher, e l'app può anche essere
+            // stata rimossa: si mostra il nome del pacchetto in forma leggibile e un'icona generica.
+            // Il tocco prova comunque ad aprire "Informazioni applicazione" (se non si può, non succede nulla).
+            a.put("name", readable(pkg));
+            a.put("pkg", pkg);
+            a.put("icon", genericIcon(pm));
         }
         return a;
+    }
+
+    /** "com.google.android.apps.maps" → "Google Maps": toglie il prefisso e le parole generiche. */
+    static String readable(String pkg) {
+        String[] parts = pkg.split("\\.");
+        StringBuilder sb = new StringBuilder();
+        for (int i = parts.length > 1 && parts[0].length() <= 3 ? 1 : 0; i < parts.length; i++) {
+            String p = parts[i].replace('_', ' ').replace('-', ' ').trim();
+            if (p.isEmpty() || p.equals("android") || p.equals("app") || p.equals("apps")) continue;
+            if (sb.length() > 0) sb.append(' ');
+            sb.append(Character.toUpperCase(p.charAt(0))).append(p.substring(1));
+        }
+        return sb.length() > 0 ? sb.toString() : pkg;
     }
 
     private String systemName(int uid) {
@@ -441,16 +459,28 @@ public class MainActivity extends Activity implements Runnable {
     private String icon(PackageManager pm, ApplicationInfo info) {
         String cached = icons.get(info.packageName);
         if (cached != null) return cached;
-        Drawable d = info.loadIcon(pm);
+        String data = png(info.loadIcon(pm));
+        icons.put(info.packageName, data);
+        return data;
+    }
+
+    /** L'icona generica di Android, per le app che non si riescono a leggere. */
+    private String genericIcon(PackageManager pm) {
+        String cached = icons.get("");
+        if (cached != null) return cached;
+        String data = png(pm.getDefaultActivityIcon());
+        icons.put("", data);
+        return data;
+    }
+
+    private static String png(Drawable d) {
         Bitmap b = Bitmap.createBitmap(72, 72, Bitmap.Config.ARGB_8888);
         d.setBounds(0, 0, 72, 72);
         d.draw(new Canvas(b));
         ByteArrayOutputStream out = new ByteArrayOutputStream();
         b.compress(Bitmap.CompressFormat.PNG, 100, out);
         b.recycle();
-        String data = "data:image/png;base64," + Base64.encodeToString(out.toByteArray(), Base64.NO_WRAP);
-        icons.put(info.packageName, data);
-        return data;
+        return "data:image/png;base64," + Base64.encodeToString(out.toByteArray(), Base64.NO_WRAP);
     }
 
     /** Capacità di progetto in mAh (API interna di Android); 0 se non leggibile. */
