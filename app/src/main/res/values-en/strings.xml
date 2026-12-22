@@ -82,7 +82,6 @@
     <string name="plugged_in">plugged in</string>
     <string name="discharging_2">discharging</string>
     <string name="error">"Error: "</string>
-    <string name="shizuku_is_not_connected_open_it_autho">Shizuku is not connected: open it, authorize the app and try again.</string>
     <string name="removed_app">Removed app</string>
     <string name="android_system">Android system</string>
     <string name="phone">Phone</string>

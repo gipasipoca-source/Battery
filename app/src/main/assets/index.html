@@ -47,10 +47,6 @@ h2{color:var(--muted);font-size:14px;font-weight:700;padding:8px 22px 9px}
 .sl::-webkit-slider-thumb{-webkit-appearance:none;width:32px;height:32px;border-radius:50%;background:#fff;border:5px solid var(--accent);box-shadow:0 2px 8px rgba(0,0,0,.25)}
 #slider::-webkit-slider-thumb{-webkit-appearance:none;width:40px;height:40px;border-radius:50%;background:#fff;border:6px solid var(--accent);box-shadow:0 2px 8px rgba(0,0,0,.25)}
 .scale{display:flex;justify-content:space-between;color:var(--muted);font-size:12px;padding:0 8px 18px}
-.btn{display:block;width:100%;height:48px;margin-top:12px;border:0;border-radius:24px;background:var(--accent);color:#fff;font:700 15px system-ui,sans-serif}
-.btn.alt{background:var(--track);color:var(--text)}
-.btn:disabled{opacity:.5}
-#watchOut{margin-top:12px;padding:12px;border-radius:16px;background:var(--track);color:var(--label);font:11px/1.45 ui-monospace,monospace;white-space:pre-wrap;word-break:break-word;max-height:300px;overflow:auto;user-select:text;-webkit-user-select:text}
 #apply{display:block;width:100%;height:56px;border:0;border-radius:28px;background:var(--accent);color:#fff;font:700 17px system-ui,sans-serif}
 #apply.done{background:var(--okSoft);color:var(--ok)}
 #apply:disabled,#slider:disabled{opacity:.4}
@@ -166,11 +162,6 @@ nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stro
     </div>
     <p data-i18n="watches_headphones_and_other_bluetooth_devices">Orologio, cuffie e altri dispositivi Bluetooth compaiono nella scheda Stato, tra le misure e «Ricarica», e in alto a destra nel widget 4×2 e in quello grande. Se un dispositivo non comunica la batteria non c'è modo di mostrarla.</p>
     <p id="devInfo" style="margin-top:6px"></p>
-    <div class="row" style="padding:0;border:0;margin-top:18px"><span data-i18n="watches_that_dont_show_up">Orologi che non compaiono</span></div>
-    <p style="margin-top:6px" data-i18n="galaxy_watch_and_redmi_watch_do">Galaxy Watch e Redmi Watch non danno la batteria al telefono nel modo standard. Questa ricerca, con Shizuku, controlla le altre fonti possibili e mostra cosa trova.</p>
-    <button class="btn" id="watchBtn" data-i18n="look_for_the_watches_battery">Cerca la batteria degli orologi</button>
-    <pre id="watchOut" hidden></pre>
-    <button class="btn alt" id="watchCopy" hidden data-i18n="copy_the_result">Copia il risultato</button>
   </div>
 </section>
 
@@ -853,26 +844,6 @@ window.showDevice = function(o){
   refresh();
   window.refreshDevices = refresh;
   document.addEventListener('visibilitychange', function(){ if (!document.hidden) refresh(); });
-})();
-
-// ---- Ricerca della batteria degli orologi
-(function(){
-  var btn = el('watchBtn'), out = el('watchOut'), copy = el('watchCopy');
-  btn.onclick = function(){
-    btn.disabled = true; btn.textContent = t('searching');
-    out.hidden = true; copy.hidden = true;
-    if (window.app && window.app.findWatches) window.app.findWatches();
-    else window.showWatches(t('not_available_in_this_version'));
-  };
-  window.showWatches = function(text){
-    btn.disabled = false; btn.textContent = t('search_again');
-    out.textContent = text; out.hidden = false; copy.hidden = false;
-  };
-  copy.onclick = function(){
-    if (window.app && window.app.copyText) window.app.copyText(out.textContent);
-    copy.textContent = t('copied');
-    setTimeout(function(){ copy.textContent = t('copy_the_result'); }, 1500);
-  };
 })();
 
 // ---- Tema: automatico (segue Android), chiaro, scuro o amoled

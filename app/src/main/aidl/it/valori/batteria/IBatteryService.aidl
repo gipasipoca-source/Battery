@@ -7,7 +7,4 @@ interface IBatteryService {
 
     /** Andamento del livello e consumo per app (vedi UsageParser). */
     String readUsage() = 3;
-
-    /** Ricerca (comandi fissi) di dove il telefono tiene la batteria degli orologi. */
-    String findWatches() = 4;
 }

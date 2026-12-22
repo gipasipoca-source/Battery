@@ -127,35 +127,6 @@ public class MainActivity extends Activity implements Runnable {
                 });
             }
 
-            /** Cerca dove il telefono tiene la batteria degli orologi; la risposta arriva a showWatches(). */
-            @JavascriptInterface
-            public void findWatches() {
-                slow.execute(() -> {
-                    String text;
-                    IBatteryService s = service;
-                    if (s == null) {
-                        text = Lang.s(MainActivity.this, R.string.shizuku_is_not_connected_open_it_autho);
-                    } else {
-                        try {
-                            text = s.findWatches();
-                        } catch (Exception e) {
-                            text = Lang.s(MainActivity.this, R.string.error) + e.getMessage();
-                        }
-                    }
-                    final String answer = JSONObject.quote(text);
-                    web.post(() -> web.evaluateJavascript("window.showWatches && showWatches(" + answer + ")", null));
-                });
-            }
-
-            /** Copia un testo negli appunti. */
-            @JavascriptInterface
-            public void copyText(String text) {
-                runOnUiThread(() -> {
-                    android.content.ClipboardManager cm = getSystemService(android.content.ClipboardManager.class);
-                    if (cm != null) cm.setPrimaryClip(android.content.ClipData.newPlainText(Lang.s(MainActivity.this, R.string.battery), text));
-                });
-            }
-
             /** Informazioni sul telefono; la risposta arriva a showDevice() nella pagina. */
             @JavascriptInterface
             public void loadDevice() {

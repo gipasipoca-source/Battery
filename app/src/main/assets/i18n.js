@@ -152,14 +152,6 @@ var I18N = {
     show: "Mostra",
     hide: "Nascondi",
     watches_headphones_and_other_bluetooth_devices: "Orologio, cuffie e altri dispositivi Bluetooth compaiono nella scheda Stato, tra le misure e «Ricarica», e in alto a destra nel widget 4×2 e in quello grande. Se un dispositivo non comunica la batteria non c'è modo di mostrarla.",
-    watches_that_dont_show_up: "Orologi che non compaiono",
-    galaxy_watch_and_redmi_watch_do: "Galaxy Watch e Redmi Watch non danno la batteria al telefono nel modo standard. Questa ricerca, con Shizuku, controlla le altre fonti possibili e mostra cosa trova.",
-    look_for_the_watches_battery: "Cerca la batteria degli orologi",
-    searching: "Ricerca in corso…",
-    search_again: "Cerca di nuovo",
-    copy_the_result: "Copia il risultato",
-    copied: "Copiato",
-    not_available_in_this_version: "Non disponibile in questa versione."
   },
   en: {
     // Barra e titoli
@@ -301,14 +293,6 @@ var I18N = {
     show: "Show",
     hide: "Hide",
     watches_headphones_and_other_bluetooth_devices: "Watches, headphones and other Bluetooth devices appear on the Status tab, between the readings and “Charging”, and at the top right of the 4×2 and large widgets. If a device does not report its battery, there is no way to show it.",
-    watches_that_dont_show_up: "Watches that don't show up",
-    galaxy_watch_and_redmi_watch_do: "Galaxy Watch and Redmi Watch do not give their battery to the phone in the standard way. This search, using Shizuku, checks the other possible sources and shows what it finds.",
-    look_for_the_watches_battery: "Look for the watches' battery",
-    searching: "Searching…",
-    search_again: "Search again",
-    copy_the_result: "Copy the result",
-    copied: "Copied",
-    not_available_in_this_version: "Not available in this version."
   }
 };
 

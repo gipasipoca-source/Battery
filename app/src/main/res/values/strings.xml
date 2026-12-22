@@ -82,7 +82,6 @@
     <string name="plugged_in">collegato</string>
     <string name="discharging_2">in scarica</string>
     <string name="error">"Errore: "</string>
-    <string name="shizuku_is_not_connected_open_it_autho">Shizuku non è collegato: aprilo, autorizza l\'app e riprova.</string>
     <string name="removed_app">App rimossa</string>
     <string name="android_system">Sistema Android</string>
     <string name="phone">Telefono</string>

@@ -17,19 +17,6 @@ public class BatteryService extends IBatteryService.Stub {
             + "v=$(cat /sys/class/power_supply/battery/$f 2>/dev/null) && echo \"sysfs $f: $v\"; "
             + "done; true";
 
-    /**
-     * Comandi fissi che cercano dove compare la batteria di un orologio (Galaxy Watch, Redmi Watch):
-     * stato Bluetooth, notifiche delle app degli orologi, impostazioni e provider di dati.
-     */
-    private static final String WATCHES =
-            "echo '== Bluetooth'; dumpsys bluetooth_manager 2>&1 | grep -i -E 'batter|watch|redmi' | head -40; "
-            + "echo '== Notifications'; dumpsys notification --noredact 2>&1 "
-            + "| grep -i -E '(watch|redmi).*(batter|%)|batter.*(watch|redmi)' | head -20; "
-            + "echo '== Settings'; for t in system global secure; do "
-            + "settings list $t 2>&1 | grep -i -E 'watch|wearable|gear|redmi' | head -15; done; "
-            + "echo '== Provider'; for p in com.samsung.android.app.watchmanager com.mi.health com.xiaomi.wearable; do "
-            + "echo \"-- $p\"; dumpsys package $p 2>/dev/null | grep -i -E 'authorit|Provider\\{' | head -8; done; true";
-
     private String design;
 
     @Override
@@ -37,12 +24,6 @@ public class BatteryService extends IBatteryService.Stub {
         // La capacità di progetto non cambia: si legge una volta sola.
         if (design == null) design = shell("dumpsys batterystats | grep -m1 'Estimated battery capacity'; true");
         return shell(SCRIPT) + design;
-    }
-
-    @Override
-    public String findWatches() {
-        String out = shell(WATCHES);
-        return out.length() > 12000 ? out.substring(0, 12000) + "\n…" : out;
     }
 
     /** Comandi fissi: statistiche di Android dall'ultima carica, riassunte qui. */
