@@ -1,38 +1,30 @@
 # Battery
 
-App Android (10 o successivo) che mostra i valori della batteria. Per pubblicarla su Google Play vedi `RELEASE.md`.
+A free and open source Android app to check your phone's battery.
 
-## Compilare su GitHub (anche dal telefono)
-1. Carica in un repository tutto il contenuto di questa cartella, compresa `.github`.
-2. Apri la scheda **Actions**, poi l'ultima esecuzione di **APK**.
-3. Scarica **batteria-apk**, estrai lo zip e installa `app-debug.apk`.
+[Download](https://github.com/gipasipoca-source/Battery/releases) | [Donate with PayPal](https://www.paypal.me/SimonePola92) | [Italiano](README.it.md)
 
-## Cicli di carica sui Samsung
-Avvia Shizuku (o Shizuku Next), apri l'app e consenti l'accesso.
+## Features
+- Battery level, temperature and charging information
+- Resizable home screen widget, from 1x1 to 4x4
+- Battery usage chart for the last 6, 24 or 48 hours
+- Light, dark and AMOLED themes
+- Battery level of connected Bluetooth devices, such as earbuds and watches
+- Optional advanced features with Shizuku, for example charge cycles on Samsung devices and per-app battery usage
+- Charge limit on Samsung phones: choose a level from 50% to 100% and charging stops there (requires Shizuku)
 
-## Firma delle compilazioni su GitHub
-I segreti `KEYSTORE_B64` (la chiave in base64) e `KEYSTORE_PASSWORD` danno la firma fissa. Senza uno dei due, l'APK usa una firma temporanea e la Release non viene aggiornata. La chiave e la password non stanno mai nel progetto.
+## Requirements
+- Android 10 or later
+- Shizuku is optional: the app works without it, it only unlocks the advanced features
 
-## Compilare con Android Studio
-Apri la cartella, attendi la sincronizzazione e premi **Run**. Il Gradle wrapper è incluso (`./gradlew`, su Windows `gradlew.bat`).
+## Download
+The APK file is available on the [Releases page](https://github.com/gipasipoca-source/Battery/releases) on GitHub. Download the latest APK, open it on your phone and install it. Android may ask you to allow installing apps from your browser or file manager, because the app does not come from Google Play.
 
-## Widget
-Tieni premuto sulla Home, Widget, Batteria. Si ridimensiona a qualsiasi misura: dal quadratino 1×1 al 4×4 cambia da solo la disposizione (piccolo con archi per batteria e temperatura, striscia, quadrato con i valori, versione completa). L'opacità dello sfondo si regola nella scheda Dettagli; la sfocatura è quella di One UI Home. Con «Aggiornamento in tempo reale» (attivo di default) un servizio con una notifica silenziosa tiene il widget aggiornato a ogni variazione; da spento si aggiorna circa una volta al minuto.
+## Support the project
+This app is free and developed in my spare time.
+If you find it useful and want to support development, you can make a small donation:
 
-## Consumi
-La scheda Consumi mostra il grafico del livello (6, 24 o 48 ore; verde quando è collegato al caricatore o il livello sale; si aggiorna dal vivo, con il tempo prima della ricarica e da quanto è staccato) e l'elenco delle app con la percentuale di batteria usata (un tocco su un'app apre le sue «Informazioni applicazione» di Android) dall'ultima carica completa. I dati sono quelli di `dumpsys batterystats`, letti tramite Shizuku.
+[Donate with PayPal](https://www.paypal.me/SimonePola92)
 
-## Pagine e tema
-Si passa da una scheda all'altra anche con lo swipe a sinistra e a destra. In Dettagli, «Aspetto» sceglie il tema: automatico (segue Android), chiaro, scuro o Amoled (nero puro, per gli schermi OLED); la scelta vale anche per il widget.
-
-Il titolo di ogni scheda è grande e al centro; scorrendo sfuma e si riduce a un titolo piccolo in alto a sinistra, come in Impostazioni di One UI.
-
-## Batteria dei dispositivi collegati
-Fino a tre dispositivi Bluetooth (prima orologi, poi cuffie e altro) compaiono in due posti: nella scheda Stato dell'app, in una sezione «Dispositivi collegati» tra le misure e «Ricarica», e in alto a destra nel widget 4×2 e in quello grande. Android conserva la batteria in `BluetoothDevice.getBatteryLevel()`, un metodo nascosto che si legge via reflection; serve il permesso «Dispositivi nelle vicinanze». Un dispositivo compare solo se comunica la batteria al telefono; se non compare, la sezione dell'app dice perché.
-
-Galaxy Watch e Redmi Watch non danno la batteria al telefono nel modo standard (la tengono le loro app, Galaxy Wearable e Mi Fitness). In Dettagli → Widget c'è «Cerca la batteria degli orologi»: con Shizuku, con comandi fissi, controlla Bluetooth, notifiche, impostazioni e provider delle due app e mostra cosa trova, con un tasto per copiarlo.
-
-Per funzionare anche con l'app chiusa: ogni valore letto o ricevuto (avviso `BATTERY_LEVEL_CHANGED`) viene ricordato e, se il sistema risponde «sconosciuto» mentre il dispositivo è ancora collegato, si usa l'ultimo valore noto; `BluetoothReceiver` e il servizio in tempo reale aggiornano il widget a ogni collegamento/scollegamento e ricontrollano dopo qualche secondo. In Dettagli → Widget si possono nascondere e si vede cosa è stato trovato.
-
-## Sfondo sfocato del widget
-La sfocatura non la disegna l'app: la fa One UI Home dietro lo sfondo del widget, come per i widget Samsung. Serve la vista radice `@android:id/background` con un colore con alfa tra 1 e 254 e `app:widgetStyle="colorful"` con un `app:widgetSize` nel file del widget. L'app sceglie solo il velo: bianco nel tema chiaro e nero in quello scuro (come nelle linee guida di One UI), con opacità iniziale 30% regolabile da Dettagli o tenendo premuto il widget.
+## License
+This project is licensed under the GNU GPL-3.0 license. See the LICENSE file for details.
