@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Batteria</title>
+<title data-i18n="battery">Batteria</title>
 <script>try { var t0 = window.app && window.app.getTheme && window.app.getTheme(); if (t0 === 'light' || t0 === 'dark' || t0 === 'amoled') document.documentElement.dataset.theme = t0; } catch (e) {}</script>
 <style>
 :root{color-scheme:light;--bg:#f2f2f4;--card:#fcfcfe;--text:#0b0b0d;--muted:#6b6b74;--label:#33333a;--line:#e9e9ed;--edge:rgba(255,255,255,.9);--glass:rgba(250,250,253,.92);--sel:rgba(0,0,0,.07);--track:#e3e3e8;--accent:#0a6cff;--ok:#179a58;--chg:#179a58;--okSoft:rgba(23,154,88,.14);--low:#d93f2b}
@@ -89,12 +89,12 @@ nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stro
 </style>
 </head>
 <body>
-<header id="hdr"><h1 id="title">Batteria</h1><div id="bar">Batteria</div></header>
+<header id="hdr"><h1 id="title" data-i18n="battery">Batteria</h1><div id="bar" data-i18n="battery">Batteria</div></header>
 
 <section class="on" id="t-stato">
   <div class="card pad">
     <div id="pct">--</div>
-    <div id="state">Lettura in corso…</div>
+    <div id="state" data-i18n="reading">Lettura in corso…</div>
     <div class="track"><div id="fill"></div></div>
   </div>
   <div class="grid" id="tiles"></div>
@@ -104,14 +104,14 @@ nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stro
 
 <section id="t-limite">
   <div class="card">
-    <div class="row"><span>Attivo ora</span><b id="limNow">n.d.</b></div>
+    <div class="row"><span data-i18n="active_now">Attivo ora</span><b id="limNow">n.d.</b></div>
   </div>
   <div class="card">
     <div id="limVal">80%</div>
-    <input type="range" id="slider" min="50" max="100" step="5" value="80" disabled aria-label="Limite di carica">
+    <input type="range" id="slider" min="50" max="100" step="5" value="80" disabled aria-label="Limite di carica" data-i18n-aria-label="charge_limit">
     <div class="scale"><span>50%</span><span>100%</span></div>
   </div>
-  <button id="apply" disabled>Applica</button>
+  <button id="apply" disabled data-i18n="apply">Applica</button>
   <p id="limMsg"></p>
 </section>
 
@@ -120,11 +120,11 @@ nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stro
     <div class="seg" id="range">
       <button data-h="6">6 h</button><button data-h="24" class="on">24 h</button><button data-h="48">48 h</button>
     </div>
-    <div id="cMsg" class="msg p">Lettura in corso…</div>
+    <div id="cMsg" class="msg p" data-i18n="reading">Lettura in corso…</div>
     <div id="cBody" hidden>
       <div id="cRead"></div>
-      <svg id="cSvg" viewBox="0 0 340 176" role="img" aria-label="Livello della batteria nel tempo"></svg>
-      <div class="legend"><span><i style="background:var(--accent)"></i>In scarica</span><span><i style="background:var(--chg)"></i>Collegato al caricatore</span></div>
+      <svg id="cSvg" viewBox="0 0 340 176" role="img" aria-label="Livello della batteria nel tempo" data-i18n-aria-label="battery_level_over_time"></svg>
+      <div class="legend"><span><i style="background:var(--accent)"></i><span data-i18n="discharging">In scarica</span></span><span><i style="background:var(--chg)"></i><span data-i18n="plugged_in">Collegato al caricatore</span></span></div>
     </div>
   </div>
   <div class="grid" id="cTiles"></div>
@@ -132,51 +132,59 @@ nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stro
 </section>
 
 <section id="t-telefono">
-  <div id="list-telefono"><div class="card"><p class="msg">Lettura in corso…</p></div></div>
+  <div id="list-telefono"><div class="card"><p class="msg" data-i18n="reading">Lettura in corso…</p></div></div>
 </section>
 
 <section id="t-dettagli">
   <div id="list-dettagli"></div>
-  <h2>Aspetto</h2>
+  <h2 translate="no">Language · Lingua</h2>
+  <div class="card pad" translate="no">
+    <div class="seg full" id="langSeg" style="margin-bottom:0">
+      <button data-l="auto" data-i18n="auto">Automatico</button><button data-l="it">Italiano</button><button data-l="en">English</button>
+    </div>
+  </div>
+  <h2 data-i18n="appearance">Aspetto</h2>
   <div class="card pad">
     <div class="seg full" id="themeSeg" style="margin-bottom:12px">
-      <button data-t="auto">Automatico</button><button data-t="light">Chiaro</button><button data-t="dark">Scuro</button><button data-t="amoled">Amoled</button>
+      <button data-t="auto" data-i18n="auto">Automatico</button><button data-t="light" data-i18n="theme_light">Chiaro</button><button data-t="dark" data-i18n="dark">Scuro</button><button data-t="amoled" data-i18n="amoled">Amoled</button>
     </div>
-    <p>Automatico segue il tema di Android. Amoled usa il nero puro, che sugli schermi OLED spegne i pixel e risparmia batteria. La scelta vale anche per il widget.</p>
+    <p data-i18n="auto_follows_the_android_theme_amoled">Automatico segue il tema di Android. Amoled usa il nero puro, che sugli schermi OLED spegne i pixel e risparmia batteria. La scelta vale anche per il widget.</p>
   </div>
-  <h2>Widget</h2>
+  <h2 data-i18n="widget">Widget</h2>
   <div class="card pad">
-    <div class="row" style="padding:0;border:0"><span>Opacità dello sfondo</span><b id="wOpaVal">–</b></div>
-    <input type="range" class="sl" id="wOpa" min="0" max="100" step="5" value="55" aria-label="Opacità dello sfondo del widget">
-    <p>Più è bassa, più si vede la sfocatura dello sfondo del telefono.</p>
-    <div class="row" style="padding:0;border:0;margin-top:18px"><span>Aggiornamento in tempo reale</span></div>
+    <div class="row" style="padding:0;border:0"><span data-i18n="background_opacity">Opacità dello sfondo</span><b id="wOpaVal">–</b></div>
+    <input type="range" class="sl" id="wOpa" min="0" max="100" step="5" value="55" aria-label="Opacità dello sfondo del widget" data-i18n-aria-label="widget_background_opacity">
+    <p data-i18n="the_lower_it_is_the_more">Più è bassa, più si vede la sfocatura dello sfondo del telefono.</p>
+    <div class="row" style="padding:0;border:0;margin-top:18px"><span data-i18n="real_time_updates">Aggiornamento in tempo reale</span></div>
     <div class="seg full" id="liveSeg" style="margin-top:10px">
-      <button data-v="1">Attivo</button><button data-v="0">Spento</button>
+      <button data-v="1" data-i18n="on">Attivo</button><button data-v="0" data-i18n="off">Spento</button>
     </div>
-    <p>Tiene il widget sempre aggiornato. Mentre è attivo Android mostra una piccola notifica silenziosa; da spento il widget si aggiorna circa una volta al minuto.</p>
-    <div class="row" style="padding:0;border:0;margin-top:18px"><span>Batteria dei dispositivi collegati</span></div>
+    <p data-i18n="keeps_the_widget_always_up_to">Tiene il widget sempre aggiornato. Mentre è attivo Android mostra una piccola notifica silenziosa; da spento il widget si aggiorna circa una volta al minuto.</p>
+    <div class="row" style="padding:0;border:0;margin-top:18px"><span data-i18n="battery_of_connected_devices">Batteria dei dispositivi collegati</span></div>
     <div class="seg full" id="devSeg" style="margin-top:10px">
-      <button data-v="1">Mostra</button><button data-v="0">Nascondi</button>
+      <button data-v="1" data-i18n="show">Mostra</button><button data-v="0" data-i18n="hide">Nascondi</button>
     </div>
-    <p>Orologio, cuffie e altri dispositivi Bluetooth compaiono nella scheda Stato, tra le misure e «Ricarica», e in alto a destra nel widget 4×2 e in quello grande. Se un dispositivo non comunica la batteria non c'è modo di mostrarla.</p>
+    <p data-i18n="watches_headphones_and_other_bluetooth_devices">Orologio, cuffie e altri dispositivi Bluetooth compaiono nella scheda Stato, tra le misure e «Ricarica», e in alto a destra nel widget 4×2 e in quello grande. Se un dispositivo non comunica la batteria non c'è modo di mostrarla.</p>
     <p id="devInfo" style="margin-top:6px"></p>
-    <div class="row" style="padding:0;border:0;margin-top:18px"><span>Orologi che non compaiono</span></div>
-    <p style="margin-top:6px">Galaxy Watch e Redmi Watch non danno la batteria al telefono nel modo standard. Questa ricerca, con Shizuku, controlla le altre fonti possibili e mostra cosa trova.</p>
-    <button class="btn" id="watchBtn">Cerca la batteria degli orologi</button>
+    <div class="row" style="padding:0;border:0;margin-top:18px"><span data-i18n="watches_that_dont_show_up">Orologi che non compaiono</span></div>
+    <p style="margin-top:6px" data-i18n="galaxy_watch_and_redmi_watch_do">Galaxy Watch e Redmi Watch non danno la batteria al telefono nel modo standard. Questa ricerca, con Shizuku, controlla le altre fonti possibili e mostra cosa trova.</p>
+    <button class="btn" id="watchBtn" data-i18n="look_for_the_watches_battery">Cerca la batteria degli orologi</button>
     <pre id="watchOut" hidden></pre>
-    <button class="btn alt" id="watchCopy" hidden>Copia il risultato</button>
+    <button class="btn alt" id="watchCopy" hidden data-i18n="copy_the_result">Copia il risultato</button>
   </div>
 </section>
 
 <nav>
-  <button class="on" data-tab="stato" data-title="Batteria"><svg viewBox="0 0 24 24"><rect x="2" y="7" width="17" height="10" rx="3"/><path d="M22 11v2"/></svg>Stato</button>
-  <button data-tab="limite" data-title="Limite di carica"><svg viewBox="0 0 24 24"><path d="M4 8h9M19 8h1M4 16h1M11 16h9"/><circle cx="16" cy="8" r="2.5"/><circle cx="8" cy="16" r="2.5"/></svg>Limite</button>
-  <button data-tab="consumi" data-title="Consumi"><svg viewBox="0 0 24 24"><path d="M5 20V11M12 20V4M19 20v-6"/></svg>Consumi</button>
-  <button data-tab="telefono" data-title="Telefono"><svg viewBox="0 0 24 24"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/></svg>Telefono</button>
-  <button data-tab="dettagli" data-title="Dettagli"><svg viewBox="0 0 24 24"><path d="M9 7h11M9 12h11M9 17h11M4 7h.01M4 12h.01M4 17h.01"/></svg>Dettagli</button>
+  <button class="on" data-tab="stato" data-title="Batteria" data-i18n-data-title="battery"><svg viewBox="0 0 24 24"><rect x="2" y="7" width="17" height="10" rx="3"/><path d="M22 11v2"/></svg><span data-i18n="status">Stato</span></button>
+  <button data-tab="limite" data-title="Limite di carica" data-i18n-data-title="charge_limit"><svg viewBox="0 0 24 24"><path d="M4 8h9M19 8h1M4 16h1M11 16h9"/><circle cx="16" cy="8" r="2.5"/><circle cx="8" cy="16" r="2.5"/></svg><span data-i18n="limit">Limite</span></button>
+  <button data-tab="consumi" data-title="Consumi" data-i18n-data-title="usage"><svg viewBox="0 0 24 24"><path d="M5 20V11M12 20V4M19 20v-6"/></svg><span data-i18n="usage">Consumi</span></button>
+  <button data-tab="telefono" data-title="Telefono" data-i18n-data-title="phone"><svg viewBox="0 0 24 24"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/></svg><span data-i18n="phone">Telefono</span></button>
+  <button data-tab="dettagli" data-title="Dettagli" data-i18n-data-title="details"><svg viewBox="0 0 24 24"><path d="M9 7h11M9 12h11M9 17h11M4 7h.01M4 12h.01M4 17h.01"/></svg><span data-i18n="details">Dettagli</span></button>
 </nav>
+<script src="i18n.js"></script>
 <script>
-var ND = 'n.d.';
+applyI18n();
+var ND = t('n_a');
 var micro = false, tMin = null, tMax = null, iMax = null;
 var samples = [], sampleKey = '';
 var el = function(id){ return document.getElementById(id); };
@@ -267,7 +275,7 @@ function systemLimit(dump){
   if (pm === 0 || pm === 3) return 100;
   return (pm === 1 || pm === 2) && thr > 0 ? thr : null;
 }
-function limitName(v){ return v === 100 ? 'nessun limite' : v + '%'; }
+function limitName(v){ return v === 100 ? t('no_limit') : v + '%'; }
 
 function drawLimit(){
   var d = lastD;
@@ -289,34 +297,34 @@ function drawLimit(){
   var done = !pending && can && sys === v;
   el('limVal').textContent = v + '%';
   el('slider').style.setProperty('--f', (v - 50) / 50);
-  el('limNow').textContent = sys !== null ? (sys === 100 ? 'Nessuno' : sys + '%')
-    : protectMode(d.dump) === 4 ? 'Durante il sonno' : ND;
+  el('limNow').textContent = sys !== null ? (sys === 100 ? t('none') : sys + '%')
+    : protectMode(d.dump) === 4 ? t('during_sleep') : ND;
   el('slider').disabled = !can;
   var btn = el('apply');
   btn.disabled = !can || !!pending;
   btn.className = done ? 'done' : '';
-  btn.textContent = pending ? 'Applico…'
-    : done ? (v === 100 ? '✓ Nessun limite' : '✓ Limite ' + v + '% applicato')
-    : v === 100 ? 'Togli il limite' : 'Applica ' + v + '%';
+  btn.textContent = pending ? t('applying')
+    : done ? (v === 100 ? t('no_limit_applied') : t('limit_applied', v))
+    : v === 100 ? t('remove_the_limit') : t('apply_value', v);
 
   var level = d.scale > 0 ? d.level * 100 / d.scale : 0;
-  el('limMsg').textContent = !d.samsung ? 'Disponibile solo sui Samsung.'
-    : d.shizuku !== 'ok' ? 'Avvia Shizuku per usare il limite.'
+  el('limMsg').textContent = !d.samsung ? t('only_available_on_samsung_phones')
+    : d.shizuku !== 'ok' ? t('start_shizuku_to_use_the_limit')
     : d.limitError ? d.limitError
-    : pending ? 'Attendi qualche secondo.'
-    : failed ? 'Non confermato: riprova.'
-    : done && sys < 100 && d.plugged > 0 && d.status !== 2 && level >= sys ? 'Carica ferma: limite raggiunto.'
-    : done ? 'Resta attivo anche chiudendo l’app.'
-    : !touched && mine !== null && sys !== null ? 'Avevi applicato ' + limitName(mine) + ', ma il telefono ora riporta ' + limitName(sys) + '.'
-    : 'Non ancora applicato: tocca il tasto.';
+    : pending ? t('wait_a_few_seconds')
+    : failed ? t('not_confirmed_try_again')
+    : done && sys < 100 && d.plugged > 0 && d.status !== 2 && level >= sys ? t('charging_stopped_limit_reached')
+    : done ? t('stays_active_even_if_you_close')
+    : !touched && mine !== null && sys !== null ? t('you_had_applied_but_the_phone', limitName(mine), limitName(sys))
+    : t('not_applied_yet_tap_the_button');
 }
-var STATUS = {1:'Sconosciuto',2:'In carica',3:'In scarica',4:'Non in carica',5:'Carica completa'};
-var HEALTH = {1:'Sconosciuta',2:'Buona',3:'Surriscaldata',4:'Guasta',5:'Sovratensione',6:'Errore non specificato',7:'Troppo fredda'};
-var PLUG = {0:'Nessuna (a batteria)',1:'Caricatore di rete',2:'USB',4:'Wireless',8:'Dock'};
-var LIMITED = {2:'limitata, troppo fredda', 3:'limitata, troppo calda', 4:'protezione batteria', 5:'adattiva'};
-var THERMAL = ['Normale','Leggero','Moderato','Grave','Critico','Emergenza','Spegnimento'];
+var STATUS = {1:t('unknown'),2:t('charging'),3:t('discharging'),4:t('not_charging'),5:t('fully_charged')};
+var HEALTH = {1:t('unknown_f'),2:t('good'),3:t('overheated'),4:t('dead'),5:t('over_voltage'),6:t('unspecified_failure'),7:t('too_cold')};
+var PLUG = {0:t('none_on_battery'),1:t('ac_charger'),2:'USB',4:'Wireless',8:'Dock'};
+var LIMITED = {2:t('limited_too_cold'), 3:t('limited_too_hot'), 4:t('battery_protection'), 5:t('adaptive')};
+var THERMAL = [t('normal'),t('light'),t('moderate'),t('severe'),t('critical'),t('emergency'),t('shutdown')];
 
-var SHIZUKU = {off:'Non attivo', perm:'Da autorizzare', wait:'Collegamento…', ok:'Collegato'};
+var SHIZUKU = {off:t('not_running'), perm:t('needs_authorization'), wait:t('connecting'), ok:t('connected')};
 
 // Cerca un campo numerico nel testo letto tramite Shizuku.
 function field(text, name){
@@ -324,7 +332,7 @@ function field(text, name){
   return m ? Number(m[1]) : null;
 }
 function ok(v){ return typeof v === 'number' && v > -2147483648; }
-function num(v,d){ return v.toLocaleString('it-IT',{minimumFractionDigits:d,maximumFractionDigits:d}); }
+function num(v,d){ return v.toLocaleString(LOC,{minimumFractionDigits:d,maximumFractionDigits:d}); }
 function unit(v,d,u){ return v === null ? ND : num(v,d) + ' ' + u; }
 function esc(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;'); }
 function duration(ms){
@@ -353,11 +361,11 @@ function drawDevs(list, note, on){
   box.hidden = on !== true;
   if (on !== true) { box.innerHTML = ''; return; }
   var body = list.length ? list.map(function(x){
-    var name = String(x.name || '').replace(/\s*\([^)]*\)\s*$/, '') || 'Dispositivo';
+    var name = String(x.name || '').replace(/\s*\([^)]*\)\s*$/, '') || t('device');
     return '<div class="row' + (x.level <= 20 ? ' low' : '') + '"><span class="dev"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="' +
       (DEV_ICON[x.kind] || DEV_ICON[2]) + '"/></svg><span>' + esc(name) + '</span></span><b>' + x.level + '%</b></div>';
-  }).join('') : '<div class="row note"><span>' + esc(note || 'Lettura in corso…') + '</span></div>';
-  box.innerHTML = '<h2>Dispositivi collegati</h2><div class="card">' + body + '</div>';
+  }).join('') : '<div class="row note"><span>' + esc(note || t('reading')) + '</span></div>';
+  box.innerHTML = '<h2>' + t('connected_devices') + '</h2><div class="card">' + body + '</div>';
 }
 
 function update(d){
@@ -399,12 +407,12 @@ function update(d){
   var media = ND;
   if (iavg !== null && iavg !== 0) media = unit(iavg,0,'mA');
   else if (avg !== null) media = '≈ ' + unit(avg,0,'mA');
-  else if (samples.length) media = 'calcolo…';
+  else if (samples.length) media = t('calculating');
 
   // Tempo di ricarica: quello di sistema, altrimenti stimato dalla media.
   var left = d.eta > 0 ? duration(d.eta) : ND;
   if (!(d.eta > 0) && d.status === 2 && full !== null && samples.length){
-    if (avg === null) left = 'calcolo…';
+    if (avg === null) left = t('calculating');
     else if (avg >= 50) left = '≈ ' + duration(Math.max(0, full - mah) / avg * 3600000);
   }
 
@@ -435,11 +443,11 @@ function update(d){
   fill.style.background = level !== null && level <= 20 ? 'var(--low)' : 'var(--ok)';
 
   document.getElementById('tiles').innerHTML = [
-    ['Temperatura', unit(temp,1,'°C')],
-    ['Tensione', unit(volt,3,'V')],
-    ['Corrente', unit(inow,0,'mA')],
-    ['Potenza', unit(watt,2,'W')]
-  ].map(function(t){ return '<div class="tile"><span>' + t[0] + '</span><b>' + t[1] + '</b></div>'; }).join('');
+    ['temperature', unit(temp,1,'°C')],
+    ['voltage', unit(volt,3,'V')],
+    ['current', unit(inow,0,'mA')],
+    ['power', unit(watt,2,'W')]
+  ].map(function(r){ return '<div class="tile"><span>' + t(r[0]) + '</span><b>' + r[1] + '</b></div>'; }).join('');
 
   var maxA = d.maxi > 0 ? d.maxi / 1e6 : null;
   var maxV = d.maxv > 0 ? d.maxv / 1e6 : null;
@@ -450,48 +458,48 @@ function update(d){
   // Lo stato di ricarica di Android (1 = normale) non dice nulla sulla velocità.
   var hv = d.hv === true;
   var mode;
-  if (d.status === 5) mode = 'Carica completa';
-  else if (d.status !== 2) mode = 'Non in carica';
+  if (d.status === 5) mode = t('fully_charged');
+  else if (d.status !== 2) mode = t('not_charging');
   else {
     var declared = maxW || 0;
-    if (peak >= 18) mode = '≈ Super rapida';
-    else if (peak >= 10) mode = '≈ Rapida';
-    else if (hv || declared > 7.5) mode = 'Rapida';
-    else if (now - since < 10000) mode = 'calcolo…';
-    else if (peak >= 5 || declared >= 5) mode = '≈ Normale';
-    else mode = peak || declared ? '≈ Lenta' : ND;
+    if (peak >= 18) mode = '≈ ' + t('super_fast');
+    else if (peak >= 10) mode = '≈ ' + t('fast');
+    else if (hv || declared > 7.5) mode = t('fast');
+    else if (now - since < 10000) mode = t('calculating');
+    else if (peak >= 5 || declared >= 5) mode = '≈ ' + t('normal');
+    else mode = peak || declared ? '≈ ' + t('slow') : ND;
     if (LIMITED[d.mode]) mode += ' · ' + LIMITED[d.mode];
   }
 
   el('list-stato').innerHTML =
-    rows('Ricarica', [
-      ['Stato', STATUS[d.status] || ND],
-      ['Alimentazione', PLUG[d.plugged] || ND],
-      ['Tempo alla carica completa', left],
-      ['Modalità di ricarica', mode],
-      ['Potenza di picco in carica', unit(peak > 0 ? peak : null,1,'W')]
+    rows(t('charging_section'), [
+      [t('status'), STATUS[d.status] || ND],
+      [t('power_source'), PLUG[d.plugged] || ND],
+      [t('time_to_full_charge'), left],
+      [t('charging_mode'), mode],
+      [t('peak_charging_power'), unit(peak > 0 ? peak : null,1,'W')]
     ]);
   el('list-dettagli').innerHTML =
-    rows('Capacità e salute', [
-      ['Salute', HEALTH[d.health] || ND],
-      ['Tecnologia', d.tech && d.tech !== 'null' ? esc(d.tech) : ND],
-      ['Cicli di carica', cycles],
-      ['Integrità batteria', asoc > 0 && asoc <= 120 ? asoc + '%' : ND],
-      ['Carica residua', unit(mah,0,'mAh')],
-      ['Capacità piena stimata', unit(full,0,'mAh')],
-      ['Capacità da nuova', unit(design > 0 ? design : null,0,'mAh')],
-      ['Primo utilizzo della batteria', firstUse],
-      ['Livello (sistema)', ok(d.pct) && d.pct >= 0 ? d.pct + '%' : ND]
+    rows(t('capacity_and_health'), [
+      [t('health'), HEALTH[d.health] || ND],
+      [t('technology'), d.tech && d.tech !== 'null' ? esc(d.tech) : ND],
+      [t('charge_cycles'), cycles],
+      [t('battery_integrity'), asoc > 0 && asoc <= 120 ? asoc + '%' : ND],
+      [t('remaining_charge'), unit(mah,0,'mAh')],
+      [t('estimated_full_capacity'), unit(full,0,'mAh')],
+      [t('capacity_when_new'), unit(design > 0 ? design : null,0,'mAh')],
+      [t('first_battery_use'), firstUse],
+      [t('level_system'), ok(d.pct) && d.pct >= 0 ? d.pct + '%' : ND]
     ]) +
-    rows('Corrente e temperatura', [
-      ['Corrente media', media],
-      ['Corrente di picco', unit(iMax,0,'mA')],
-      ['Temperatura minima', unit(tMin,1,'°C')],
-      ['Temperatura massima', unit(tMax,1,'°C')],
-      ['Stato termico del telefono', THERMAL[d.thermal] || ND],
-      ['Risparmio energetico', d.saver ? 'Attivo' : 'Spento']
+    rows(t('current_and_temperature'), [
+      [t('average_current'), media],
+      [t('peak_current'), unit(iMax,0,'mA')],
+      [t('minimum_temperature'), unit(tMin,1,'°C')],
+      [t('maximum_temperature'), unit(tMax,1,'°C')],
+      [t('phone_thermal_status'), THERMAL[d.thermal] || ND],
+      [t('battery_saver'), d.saver ? t('on') : t('off')]
     ]) +
-    rows('Shizuku', [['Stato', SHIZUKU[d.shizuku] || esc(d.shizuku || ND)]]);
+    rows('Shizuku', [[t('status'), SHIZUKU[d.shizuku] || esc(d.shizuku || ND)]]);
 }
 
 // ---- Consumi: grafico del livello e percentuale usata da ogni app (dati di Android, via Shizuku)
@@ -522,7 +530,7 @@ function askUsage(force){
 }
 window.showUsage = function(u){
   usageBusy = false; usageAt = Date.now();
-  usage = u || {error: 'Shizuku non è ancora collegato.'};
+  usage = u || {error: t('shizuku_is_not_connected_yet')};
   drawUsage();
 };
 [].forEach.call(document.querySelectorAll('#range button'), function(b){
@@ -533,16 +541,16 @@ window.showUsage = function(u){
   };
 });
 
-function clock(t){ return new Date(t).toLocaleTimeString('it-IT', {hour: '2-digit', minute: '2-digit'}); }
-function dayName(t){ return new Date(t).toLocaleDateString('it-IT', {weekday: 'short'}); }
+function clock(t){ return new Date(t).toLocaleTimeString(LOC, {hour: '2-digit', minute: '2-digit'}); }
+function dayName(t){ return new Date(t).toLocaleDateString(LOC, {weekday: 'short'}); }
 function stamp(t){ return dayName(t) + ' ' + clock(t); }
-function day(t){ return new Date(t).toLocaleDateString('it-IT', {day: 'numeric', month: 'short'}) + ' ' + clock(t); }
+function day(t){ return new Date(t).toLocaleDateString(LOC, {day: 'numeric', month: 'short'}) + ' ' + clock(t); }
 
 function usageMessage(){
-  if (!lastD) return 'Lettura in corso…';
-  if (lastD.shizuku !== 'ok') return 'Per leggere i consumi avvia Shizuku e autorizza l’app (' + (SHIZUKU[lastD.shizuku] || '').toLowerCase() + ').';
-  if (!usage) return 'Lettura in corso… può richiedere qualche secondo.';
-  if (usage.error) return 'Lettura non riuscita: ' + esc(usage.error);
+  if (!lastD) return t('reading');
+  if (lastD.shizuku !== 'ok') return t('to_read_the_usage_start_shizuku', (SHIZUKU[lastD.shizuku] || '').toLowerCase());
+  if (!usage) return t('reading_it_may_take_a_few');
+  if (usage.error) return t('reading_failed_reason') + esc(usage.error);
   return '';
 }
 
@@ -630,19 +638,19 @@ function chartAt(t){
   var a = p[i], b = p[i + 1] || a, k = b.t > a.t ? Math.min(1, Math.max(0, (t - a.t) / (b.t - a.t))) : 0;
   return {t: t, l: Math.round(a.l + (b.l - a.l) * k), on: a.on, a: a, b: b, k: k};
 }
-function readChart(t){
+function readChart(tm){
   if (!chart) return;
   var last = chart.pts[chart.pts.length - 1];
-  var r = t === null ? {t: last.t, l: last.l, on: last.on} : chartAt(t);
+  var r = tm === null ? {t: last.t, l: last.l, on: last.on} : chartAt(tm);
   var extra = '';
-  if (t === null){
-    if (r.on && lastD && lastD.eta > 0) extra = '<br><small>Carica completa tra ' + duration(lastD.eta) + '</small>';
-    else if (!r.on && chart.rate && r.l > 0) extra = '<br><small>≈ ' + autonomy(r.l / chart.rate * 3600000) + ' prima della ricarica</small>';
+  if (tm === null){
+    if (r.on && lastD && lastD.eta > 0) extra = '<br><small>' + t('fully_charged_in', duration(lastD.eta)) + '</small>';
+    else if (!r.on && chart.rate && r.l > 0) extra = '<br><small>' + t('before_recharge', autonomy(r.l / chart.rate * 3600000)) + '</small>';
   }
-  el('cRead').innerHTML = r.l + '% <small>· ' + (r.on ? 'collegato' : 'in scarica') + ' · ' + (t === null ? 'adesso' : stamp(r.t)) + '</small>' + extra;
+  el('cRead').innerHTML = r.l + '% <small>· ' + (r.on ? t('plugged_in_lower') : t('discharging_lower')) + ' · ' + (tm === null ? t('now') : stamp(r.t)) + '</small>' + extra;
   var cv = el('cv'), cm = el('cm');
   if (!cv) return;
-  if (t === null){ cv.setAttribute('display', 'none'); cm.setAttribute('display', 'none'); return; }
+  if (tm === null){ cv.setAttribute('display', 'none'); cm.setAttribute('display', 'none'); return; }
   var x = chart.X(r.t);
   cv.setAttribute('x1', x); cv.setAttribute('x2', x); cv.removeAttribute('display');
   cm.setAttribute('cx', x); cm.setAttribute('cy', chart.Y(r.l));
@@ -693,7 +701,7 @@ function drawTop(){
   if (msg) return false;
   var pts = chartPoints();
   if (pts.length < 2){
-    el('cMsg').textContent = 'Non ci sono ancora abbastanza dati per il grafico.';
+    el('cMsg').textContent = t('there_is_not_enough_data_for');
     return false;
   }
   drawnAt = Date.now();
@@ -704,14 +712,14 @@ function drawTop(){
   readChart(null);
   var since = sinceChange(pts), eta = lastD && lastD.eta > 0 ? lastD.eta : 0;
   var tiles = [
-    ['Consumo medio', rate === null ? ND : num(rate, 1) + ' %/h'],
+    [t('average_drain'), rate === null ? ND : num(rate, 1) + ' %/h'],
     charging
-      ? ['Alla carica completa', eta ? duration(eta) : ND]
-      : ['Tempo prima della ricarica', rate === null || level <= 0 ? ND : '≈ ' + autonomy(level / rate * 3600000)],
-    [charging ? 'In carica da' : 'Dall’ultima ricarica', since, true]
+      ? [t('until_fully_charged'), eta ? duration(eta) : ND]
+      : [t('time_before_recharge'), rate === null || level <= 0 ? ND : '≈ ' + autonomy(level / rate * 3600000)],
+    [charging ? t('charging_for') : t('since_last_charge'), since, true]
   ];
-  el('cTiles').innerHTML = tiles.map(function(t){
-    return '<div class="tile"' + (t[2] ? ' style="grid-column:1/-1"' : '') + '><span>' + t[0] + '</span><b>' + t[1] + '</b></div>';
+  el('cTiles').innerHTML = tiles.map(function(r){
+    return '<div class="tile"' + (r[2] ? ' style="grid-column:1/-1"' : '') + '><span>' + r[0] + '</span><b>' + r[1] + '</b></div>';
   }).join('');
   return true;
 }
@@ -724,16 +732,16 @@ function drawUsage(){
   var total = apps.reduce(function(a, x){ return a + x.mah; }, 0);
   var base = usage.cap > 0 ? usage.cap : total;
   var top = apps.length ? apps[0].mah : 1;
-  var head = '<h2>Consumo delle app</h2>';
+  var head = '<h2>' + t('app_usage') + '</h2>';
   if (!apps.length){
-    el('cApps').innerHTML = head + '<div class="card"><p class="msg">Android non ha fornito i consumi per app su questo telefono' +
-      (usage.lines !== undefined ? ' (storico: ' + usage.lines + ' righe, app trovate: ' + usage.found + ')' : '') + '.</p></div>';
+    el('cApps').innerHTML = head + '<div class="card"><p class="msg">' + t('android_did_not_provide_per_app') +
+      (usage.lines !== undefined ? t('history_lines_apps_found', usage.lines, usage.found) : '') + '.</p></div>';
     return;
   }
-  function pct(v){ var p = v / base * 100; return p < 0.1 ? '<0,1%' : num(p, 1) + '%'; }
+  function pct(v){ var p = v / base * 100; return p < 0.1 ? t('t_0_1') : num(p, 1) + '%'; }
   el('cApps').innerHTML = head +
-    '<p class="sub">Percentuale di batteria usata' + (usage.since > 0 ? ' dal ' + day(usage.since) : ' dall’ultima carica completa') +
-    ' · totale delle app ≈ ' + num(total / base * 100, 1) + '%</p>' +
+    '<p class="sub">' + t('share_of_battery_used') + (usage.since > 0 ? t('since', day(usage.since)) : t('since_the_last_full_charge')) +
+    t('apps_total', num(total / base * 100, 1)) + '</p>' +
     '<div class="card">' + apps.map(function(a){
       var icon = a.icon ? '<img alt="" src="' + a.icon + '">' : '<div class="ph">' + esc((a.name || '?').charAt(0).toUpperCase()) + '</div>';
       return '<div class="app' + (a.pkg ? ' tap' : '') + '"' + (a.pkg ? ' data-pkg="' + esc(a.pkg).replace(/"/g, '&quot;') + '" role="button"' : '') + '>' + icon + '<div class="mid"><div class="nm">' + esc(a.name || 'App') + '</div>' +
@@ -777,14 +785,14 @@ function gpuName(){
 window.showDevice = function(o){
   deviceBusy = false; deviceAt = Date.now(); deviceData = o;
   if (!o || o.error || !o.sections){
-    el('list-telefono').innerHTML = '<div class="card"><p class="msg">Lettura non riuscita' + (o && o.error ? ': ' + esc(o.error) : '.') + '</p></div>';
+    el('list-telefono').innerHTML = '<div class="card"><p class="msg">' + t('reading_failed') + (o && o.error ? ': ' + esc(o.error) : '.') + '</p></div>';
     return;
   }
   el('list-telefono').innerHTML = o.sections.map(function(sec){
     var list = sec.r.map(function(r){ return [esc(r[0]), esc(r[1])]; });
-    if (sec.t === 'Processore'){
+    if (sec.t === t('processor')){
       var g = gpuName();
-      if (g) list.push(['Scheda video', esc(g)]);
+      if (g) list.push([t('gpu'), esc(g)]);
     }
     return rows(esc(sec.t), list);
   }).join('');
@@ -851,19 +859,19 @@ window.showDevice = function(o){
 (function(){
   var btn = el('watchBtn'), out = el('watchOut'), copy = el('watchCopy');
   btn.onclick = function(){
-    btn.disabled = true; btn.textContent = 'Ricerca in corso…';
+    btn.disabled = true; btn.textContent = t('searching');
     out.hidden = true; copy.hidden = true;
     if (window.app && window.app.findWatches) window.app.findWatches();
-    else window.showWatches('Non disponibile in questa versione.');
+    else window.showWatches(t('not_available_in_this_version'));
   };
   window.showWatches = function(text){
-    btn.disabled = false; btn.textContent = 'Cerca di nuovo';
+    btn.disabled = false; btn.textContent = t('search_again');
     out.textContent = text; out.hidden = false; copy.hidden = false;
   };
   copy.onclick = function(){
     if (window.app && window.app.copyText) window.app.copyText(out.textContent);
-    copy.textContent = 'Copiato';
-    setTimeout(function(){ copy.textContent = 'Copia il risultato'; }, 1500);
+    copy.textContent = t('copied');
+    setTimeout(function(){ copy.textContent = t('copy_the_result'); }, 1500);
   };
 })();
 
@@ -884,6 +892,21 @@ window.showDevice = function(o){
     };
   });
   apply(cur);
+})();
+
+// ---- Lingua: Automatico (segue il telefono), Italiano o English; cambiandola la pagina si ricarica su Dettagli
+(function(){
+  var seg = el('langSeg'), pref = 'auto';
+  try { if (window.app && window.app.getLangPref) pref = window.app.getLangPref() || 'auto'; } catch (x) {}
+  [].forEach.call(seg.querySelectorAll('button'), function(b){
+    b.classList.toggle('on', b.dataset.l === pref);
+    b.onclick = function(){
+      if (b.dataset.l !== pref && window.app && window.app.setLang) window.app.setLang(b.dataset.l);
+    };
+  });
+  var h = (location.hash || '').slice(1);
+  var first = tabs.filter(function(x){ return x.dataset.tab === h; })[0];
+  if (h && first) openTab(first, 0);
 })();
 </script>
 </body>

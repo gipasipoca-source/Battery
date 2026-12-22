@@ -102,12 +102,13 @@ public class BatteryWidget extends AppWidgetProvider {
         int level, alpha;
         boolean night, charging, manual, amoled;
         float tempC = Float.NaN;
-        String state = "Batteria", line = "Batteria";
+        String state = "", line = "";
         String temp = "–", limit = "–", cycles = "–", health = "–";
     }
 
     private static Info info(Context context) {
         Info i = new Info();
+        i.state = i.line = Lang.s(context, R.string.battery);
         SharedPreferences prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
         int limit = prefs.getInt("limit", -1);
         int cycles = prefs.getInt("cycles", -1);
@@ -122,20 +123,21 @@ public class BatteryWidget extends AppWidgetProvider {
             boolean plugged = b.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0) > 0;
             i.charging = status == BatteryManager.BATTERY_STATUS_CHARGING;
             if (status == BatteryManager.BATTERY_STATUS_FULL) {
-                i.state = "Carica completa";
+                i.state = Lang.s(context, R.string.fully_charged);
             } else if (status == BatteryManager.BATTERY_STATUS_CHARGING) {
                 long eta = context.getSystemService(BatteryManager.class).computeChargeTimeRemaining();
-                i.state = eta > 0 ? "In carica\n" + duration(eta) + " rimanenti" : "In carica";
+                i.state = eta > 0 ? Lang.s(context, R.string.charging) + duration(eta)
+                        + Lang.s(context, R.string.left) : Lang.s(context, R.string.charging_2);
             } else if (plugged && limit > 0 && limit < 100 && i.level >= limit) {
-                i.state = "Fermo al limite";
+                i.state = Lang.s(context, R.string.held_at_limit);
             } else {
-                i.state = plugged ? "Non in carica" : "In scarica";
+                i.state = plugged ? Lang.s(context, R.string.not_charging) : Lang.s(context, R.string.discharging);
             }
             i.line = i.state.replace("\n", " · ");
             i.tempC = b.getIntExtra(BatteryManager.EXTRA_TEMPERATURE, 0) / 10f;
-            i.temp = String.format(Locale.ITALY, "%.1f°", i.tempC);
+            i.temp = String.format(Lang.locale(context), "%.1f°", i.tempC);
         }
-        i.limit = limit <= 0 ? "–" : limit == 100 ? "No" : limit + "%";
+        i.limit = limit <= 0 ? "–" : limit == 100 ? Lang.s(context, R.string.off) : limit + "%";
         i.cycles = cycles > 0 ? String.valueOf(cycles) : "–";
         i.health = health > 0 ? health + "%" : "–";
 
@@ -199,12 +201,21 @@ public class BatteryWidget extends AppWidgetProvider {
     private static final int[] STATS = {R.id.w_temp, R.id.w_limit, R.id.w_cycles, R.id.w_health};
     private static final int[] LABELS = {R.id.w_k_temp, R.id.w_k_limit, R.id.w_k_cycles, R.id.w_k_health};
 
+    /** Le scritte sotto i valori, nella lingua scelta. */
+    private static void labels(Context context, RemoteViews v) {
+        v.setTextViewText(R.id.w_k_temp, Lang.s(context, R.string.temp));
+        v.setTextViewText(R.id.w_k_limit, Lang.s(context, R.string.limit));
+        v.setTextViewText(R.id.w_k_cycles, Lang.s(context, R.string.cycles));
+        v.setTextViewText(R.id.w_k_health, Lang.s(context, R.string.health));
+    }
+
     private static RemoteViews mini(Context context, Info i, boolean dual) {
         RemoteViews v = base(context, i, R.layout.widget_battery_mini);
         Bitmap art = Gauges.render(i.level, i.charging, i.tempC, i.night, dual);
         v.setImageViewBitmap(R.id.w_gauge, art);
-        v.setContentDescription(R.id.w_gauge, "Batteria " + i.level + "%"
-                + (dual && !Float.isNaN(i.tempC) ? ", temperatura " + Math.round(i.tempC) + " gradi" : ""));
+        v.setContentDescription(R.id.w_gauge, Lang.s(context, R.string.battery_2) + i.level + "%"
+                + (dual && !Float.isNaN(i.tempC) ? Lang.s(context, R.string.temperature) + Math.round(i.tempC)
+                + Lang.s(context, R.string.degrees) : ""));
         return v;
     }
 
@@ -226,6 +237,7 @@ public class BatteryWidget extends AppWidgetProvider {
         v.setTextViewText(R.id.w_limit, i.limit);
         v.setTextViewText(R.id.w_cycles, i.cycles);
         v.setTextViewText(R.id.w_health, i.health);
+        labels(context, v);
         if (tall) v.setViewVisibility(R.id.w_row2, android.view.View.VISIBLE);
         ink(v, i, concat(new int[]{R.id.w_level}, STATS), concat(new int[]{R.id.w_state}, LABELS), true);
         return v;
@@ -240,6 +252,7 @@ public class BatteryWidget extends AppWidgetProvider {
         v.setTextViewText(R.id.w_limit, i.limit);
         v.setTextViewText(R.id.w_cycles, i.cycles);
         v.setTextViewText(R.id.w_health, i.health);
+        labels(context, v);
         devices(context, v, i, big);
         ink(v, i, concat(new int[]{R.id.w_level, R.id.w_d1_t, R.id.w_d2_t, R.id.w_d3_t}, STATS),
                 concat(new int[]{R.id.w_state}, LABELS), true);

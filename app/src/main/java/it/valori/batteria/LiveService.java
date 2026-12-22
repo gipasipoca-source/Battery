@@ -87,7 +87,7 @@ public class LiveService extends Service {
     public void onCreate() {
         super.onCreate();
         NotificationManager nm = getSystemService(NotificationManager.class);
-        NotificationChannel channel = new NotificationChannel(CHANNEL, "Aggiornamento del widget",
+        NotificationChannel channel = new NotificationChannel(CHANNEL, Lang.s(this, R.string.widget_updates),
                 NotificationManager.IMPORTANCE_MIN);
         channel.setShowBadge(false);
         nm.createNotificationChannel(channel);
@@ -121,20 +121,21 @@ public class LiveService extends Service {
 
     private Notification notification() {
         Intent b = registerReceiver(null, new IntentFilter(Intent.ACTION_BATTERY_CHANGED));
-        String text = "Widget aggiornato in tempo reale";
+        String text = Lang.s(this, R.string.widget_updating_in_real_time);
         if (b != null) {
             int scale = b.getIntExtra(BatteryManager.EXTRA_SCALE, 100);
             int level = scale > 0 ? b.getIntExtra(BatteryManager.EXTRA_LEVEL, 0) * 100 / scale : 0;
             int status = b.getIntExtra(BatteryManager.EXTRA_STATUS, -1);
-            text = level + "% · " + (status == BatteryManager.BATTERY_STATUS_CHARGING ? "in carica"
-                    : status == BatteryManager.BATTERY_STATUS_FULL ? "carica completa"
-                    : b.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0) > 0 ? "collegato" : "in scarica");
+            text = level + "% · " + (status == BatteryManager.BATTERY_STATUS_CHARGING ? Lang.s(this, R.string.charging_3)
+                    : status == BatteryManager.BATTERY_STATUS_FULL ? Lang.s(this, R.string.fully_charged_2)
+                    : b.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0) > 0 ? Lang.s(this, R.string.plugged_in)
+                    : Lang.s(this, R.string.discharging_2));
         }
         PendingIntent open = PendingIntent.getActivity(this, 2, new Intent(this, MainActivity.class),
                 PendingIntent.FLAG_IMMUTABLE);
         return new Notification.Builder(this, CHANNEL)
                 .setSmallIcon(R.drawable.ic_stat_battery)
-                .setContentTitle("Batteria")
+                .setContentTitle(Lang.s(this, R.string.battery))
                 .setContentText(text)
                 .setContentIntent(open)
                 .setOngoing(true)

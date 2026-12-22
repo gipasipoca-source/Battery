@@ -15,7 +15,7 @@
             android:textSize="38sp" android:textStyle="bold" />
         <TextView android:id="@+id/w_state" android:layout_width="0dp" android:layout_height="wrap_content"
             android:layout_marginStart="12dp" android:layout_weight="1" android:maxLines="2"
-            android:text="Batteria" android:textColor="@color/widget_muted" android:textSize="13sp" />
+            android:text="@string/battery" android:textColor="@color/widget_muted" android:textSize="13sp" />
         <!-- Batterie dei dispositivi collegati, in alto a destra (nascosta se non ce ne sono) -->
         <LinearLayout android:id="@+id/w_devs" android:layout_width="wrap_content" android:layout_height="wrap_content"
             android:layout_marginStart="8dp" android:gravity="end" android:orientation="vertical" android:visibility="gone">
@@ -59,7 +59,7 @@
                 android:maxLines="1" android:text="–" android:textColor="@color/widget_text"
                 android:textSize="16sp" android:textStyle="bold" />
             <TextView android:id="@+id/w_k_temp" android:layout_width="wrap_content" android:layout_height="wrap_content"
-                android:maxLines="1" android:text="Temp." android:textColor="@color/widget_muted" android:textSize="11sp" />
+                android:maxLines="1" android:text="@string/temp" android:textColor="@color/widget_muted" android:textSize="11sp" />
         </LinearLayout>
         <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content"
             android:layout_weight="1" android:orientation="vertical">
@@ -67,7 +67,7 @@
                 android:maxLines="1" android:text="–" android:textColor="@color/widget_text"
                 android:textSize="16sp" android:textStyle="bold" />
             <TextView android:id="@+id/w_k_limit" android:layout_width="wrap_content" android:layout_height="wrap_content"
-                android:maxLines="1" android:text="Limite" android:textColor="@color/widget_muted" android:textSize="11sp" />
+                android:maxLines="1" android:text="@string/limit" android:textColor="@color/widget_muted" android:textSize="11sp" />
         </LinearLayout>
         <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content"
             android:layout_weight="1" android:orientation="vertical">
@@ -75,7 +75,7 @@
                 android:maxLines="1" android:text="–" android:textColor="@color/widget_text"
                 android:textSize="16sp" android:textStyle="bold" />
             <TextView android:id="@+id/w_k_cycles" android:layout_width="wrap_content" android:layout_height="wrap_content"
-                android:maxLines="1" android:text="Cicli" android:textColor="@color/widget_muted" android:textSize="11sp" />
+                android:maxLines="1" android:text="@string/cycles" android:textColor="@color/widget_muted" android:textSize="11sp" />
         </LinearLayout>
         <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content"
             android:layout_weight="1" android:orientation="vertical">
@@ -83,7 +83,7 @@
                 android:maxLines="1" android:text="–" android:textColor="@color/widget_text"
                 android:textSize="16sp" android:textStyle="bold" />
             <TextView android:id="@+id/w_k_health" android:layout_width="wrap_content" android:layout_height="wrap_content"
-                android:maxLines="1" android:text="Salute" android:textColor="@color/widget_muted" android:textSize="11sp" />
+                android:maxLines="1" android:text="@string/health" android:textColor="@color/widget_muted" android:textSize="11sp" />
         </LinearLayout>
     </LinearLayout>
 </LinearLayout>

@@ -7,5 +7,5 @@
 
     <!-- Gli archi sono disegnati in un'immagine (Gauges.java) -->
     <ImageView android:id="@+id/w_gauge" android:layout_width="match_parent" android:layout_height="match_parent"
-        android:contentDescription="Batteria" android:scaleType="fitCenter" />
+        android:contentDescription="@string/battery" android:scaleType="fitCenter" />
 </FrameLayout>

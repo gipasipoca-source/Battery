@@ -23,9 +23,9 @@ public class BatteryService extends IBatteryService.Stub {
      */
     private static final String WATCHES =
             "echo '== Bluetooth'; dumpsys bluetooth_manager 2>&1 | grep -i -E 'batter|watch|redmi' | head -40; "
-            + "echo '== Notifiche'; dumpsys notification --noredact 2>&1 "
+            + "echo '== Notifications'; dumpsys notification --noredact 2>&1 "
             + "| grep -i -E '(watch|redmi).*(batter|%)|batter.*(watch|redmi)' | head -20; "
-            + "echo '== Impostazioni'; for t in system global secure; do "
+            + "echo '== Settings'; for t in system global secure; do "
             + "settings list $t 2>&1 | grep -i -E 'watch|wearable|gear|redmi' | head -15; done; "
             + "echo '== Provider'; for p in com.samsung.android.app.watchmanager com.mi.health com.xiaomi.wearable; do "
             + "echo \"-- $p\"; dumpsys package $p 2>/dev/null | grep -i -E 'authorit|Provider\\{' | head -8; done; true";

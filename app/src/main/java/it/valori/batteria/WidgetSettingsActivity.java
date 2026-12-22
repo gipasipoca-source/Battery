@@ -61,7 +61,7 @@ public class WidgetSettingsActivity extends Activity {
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setGravity(Gravity.CENTER_VERTICAL);
         TextView label = new TextView(this);
-        label.setText("Opacità dello sfondo");
+        label.setText(Lang.s(this, R.string.background_opacity));
         label.setTextSize(17);
         label.setTextColor(titleColor);
         row.addView(label, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
@@ -84,7 +84,7 @@ public class WidgetSettingsActivity extends Activity {
         card.addView(slider, sp);
 
         TextView hint = new TextView(this);
-        hint.setText("Più è bassa, più si vede la sfocatura dello sfondo del telefono.");
+        hint.setText(Lang.s(this, R.string.the_lower_it_is_the_more_of_the_blurre));
         hint.setTextSize(14);
         hint.setTextColor(hintColor);
         hint.setLineSpacing(0, 1.3f);
@@ -123,7 +123,7 @@ public class WidgetSettingsActivity extends Activity {
             this.track = track;
             this.inner = inner;
             this.ring = 4 * c.getResources().getDisplayMetrics().density;
-            setContentDescription("Opacità dello sfondo");
+            setContentDescription(Lang.s(c, R.string.background_opacity));
         }
 
         void setOnValue(Listener l) {

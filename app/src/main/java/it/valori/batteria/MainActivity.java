@@ -21,7 +21,9 @@ import android.os.SystemClock;
 import android.util.Base64;
 import android.view.View;
 import android.view.Window;
+import android.view.WindowInsets;
 import android.view.WindowInsetsController;
+import android.widget.FrameLayout;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebView;
 
@@ -93,12 +95,12 @@ public class MainActivity extends Activity implements Runnable {
                 if (s == null || percent < 50 || percent > 100) return;
                 worker.execute(() -> {
                     try {
-                        limitError = s.setChargeLimit(percent);
+                        limitError = localized(s.setChargeLimit(percent));
                         if (limitError.isEmpty()) {
                             getPreferences(MODE_PRIVATE).edit().putInt("limit", percent).apply();
                         }
                     } catch (Exception e) {
-                        limitError = "Errore: " + e.getMessage();
+                        limitError = Lang.s(MainActivity.this, R.string.error) + e.getMessage();
                     }
                     writes++;
                     lastRead = 0;
@@ -132,12 +134,12 @@ public class MainActivity extends Activity implements Runnable {
                     String text;
                     IBatteryService s = service;
                     if (s == null) {
-                        text = "Shizuku non è collegato: aprilo, autorizza l'app e riprova.";
+                        text = Lang.s(MainActivity.this, R.string.shizuku_is_not_connected_open_it_autho);
                     } else {
                         try {
                             text = s.findWatches();
                         } catch (Exception e) {
-                            text = "Errore: " + e.getMessage();
+                            text = Lang.s(MainActivity.this, R.string.error) + e.getMessage();
                         }
                     }
                     final String answer = JSONObject.quote(text);
@@ -150,7 +152,7 @@ public class MainActivity extends Activity implements Runnable {
             public void copyText(String text) {
                 runOnUiThread(() -> {
                     android.content.ClipboardManager cm = getSystemService(android.content.ClipboardManager.class);
-                    if (cm != null) cm.setPrimaryClip(android.content.ClipData.newPlainText("Batteria", text));
+                    if (cm != null) cm.setPrimaryClip(android.content.ClipData.newPlainText(Lang.s(MainActivity.this, R.string.battery), text));
                 });
             }
 
@@ -218,6 +220,29 @@ public class MainActivity extends Activity implements Runnable {
                 LiveService.setEnabled(MainActivity.this, on);
             }
 
+            /** Lingua in uso ("it" o "en"): la pagina la chiede all'avvio. */
+            @JavascriptInterface
+            public String getLang() {
+                return Lang.get(MainActivity.this);
+            }
+
+            /** Scelta salvata: "auto" (segue il telefono), "it" o "en". Serve al selettore in Dettagli. */
+            @JavascriptInterface
+            public String getLangPref() {
+                return Lang.pref(MainActivity.this);
+            }
+
+            /** Cambia lingua: aggiorna widget e notifica e ricarica la pagina, riaprendo Dettagli. */
+            @JavascriptInterface
+            public void setLang(String lang) {
+                if (!"auto".equals(lang) && !"en".equals(lang) && !"it".equals(lang)) return;
+                Lang.set(MainActivity.this, lang);
+                Devices.invalidate();
+                BatteryWidget.updateAll(MainActivity.this);
+                LiveService.sync(MainActivity.this);
+                runOnUiThread(() -> web.loadUrl(page() + "#dettagli"));
+            }
+
             /** Tema scelto: "auto", "light", "dark" o "amoled". */
             @JavascriptInterface
             public String getTheme() {
@@ -254,8 +279,22 @@ public class MainActivity extends Activity implements Runnable {
                 BatteryWidget.updateAll(MainActivity.this);
             }
         }, "app");
-        web.loadUrl("file:///android_asset/index.html");
-        setContentView(web);
+        web.loadUrl(page());
+        FrameLayout root = new FrameLayout(this);
+        root.addView(web, new FrameLayout.LayoutParams(
+                android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.MATCH_PARENT));
+        if (Build.VERSION.SDK_INT >= 35) {
+            // Con targetSdk 35 o più, da Android 15 la finestra va sotto barra di stato e di navigazione:
+            // qui si lascia lo spazio alle barre, così la pagina resta com'era (la finestra ha già il colore di sfondo).
+            root.setOnApplyWindowInsetsListener((v, insets) -> {
+                android.graphics.Insets bars = insets.getInsets(
+                        WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout());
+                v.setPadding(bars.left, bars.top, bars.right, bars.bottom);
+                return WindowInsets.CONSUMED;
+            });
+            getWindow().setNavigationBarContrastEnforced(false);
+        }
+        setContentView(root);
         applyChrome();
         askPermissions();
     }
@@ -374,7 +413,7 @@ public class MainActivity extends Activity implements Runnable {
             String[] all = pm.getPackagesForUid(uid);
             if (all != null && all.length > 0) pkg = all[0];
         }
-        if (pkg.isEmpty()) return a.put("name", "App rimossa");
+        if (pkg.isEmpty()) return a.put("name", Lang.s(this, R.string.removed_app));
         try {
             ApplicationInfo info = pm.getApplicationInfo(pkg, 0);
             a.put("name", String.valueOf(info.loadLabel(pm)));
@@ -386,16 +425,16 @@ public class MainActivity extends Activity implements Runnable {
         return a;
     }
 
-    private static String systemName(int uid) {
+    private String systemName(int uid) {
         switch (uid) {
             case 0: return "Kernel";
-            case 1000: return "Sistema Android";
-            case 1001: return "Telefono";
+            case 1000: return Lang.s(this, R.string.android_system);
+            case 1001: return Lang.s(this, R.string.phone);
             case 1002: return "Bluetooth";
             case 1010: return "Wi-Fi";
-            case 1013: return "Multimedia";
+            case 1013: return Lang.s(this, R.string.media);
             case 1027: return "NFC";
-            default: return "Servizio di sistema (" + uid + ")";
+            default: return Lang.s(this, R.string.system_service) + uid + ")";
         }
     }
 
@@ -438,6 +477,19 @@ public class MainActivity extends Activity implements Runnable {
         super.onDestroy();
     }
 
+    /** L'indirizzo della pagina, con la lingua in uso come parametro (la pagina la chiede anche al ponte). */
+    private String page() {
+        return "file:///android_asset/index.html?l=" + Lang.get(this);
+    }
+
+    /** I messaggi del servizio Shizuku sono in italiano: qui si traducono se serve. */
+    private String localized(String raw) {
+        if (raw == null || raw.isEmpty()) return "";
+        if (raw.startsWith("Errore: ")) return Lang.s(this, R.string.error) + raw.substring(8);
+        if (raw.equals("Valore non valido")) return Lang.s(this, R.string.invalid_value);
+        return raw;
+    }
+
     /** Stato di Shizuku; chiede il permesso, collega il servizio e legge ogni 5 secondi. */
     private String shizuku() {
         try {
@@ -474,7 +526,7 @@ public class MainActivity extends Activity implements Runnable {
             }
             return "ok";
         } catch (RuntimeException e) {
-            return "Errore: " + e.getMessage();
+            return Lang.s(this, R.string.error) + e.getMessage();
         }
     }
 
@@ -524,7 +576,7 @@ public class MainActivity extends Activity implements Runnable {
                 boolean devOn = Devices.enabled(this);
                 d.put("devicesOn", devOn);
                 d.put("devices", devOn ? Devices.json(this) : new JSONArray());
-                d.put("devicesNote", devOn ? Devices.note() : "");
+                d.put("devicesNote", devOn ? Devices.note(this) : "");
 
                 web.evaluateJavascript("window.update && update(" + d + ")", null);
             } catch (JSONException e) {

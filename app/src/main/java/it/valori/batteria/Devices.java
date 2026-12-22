@@ -133,7 +133,7 @@ final class Devices {
                 int l = intent.getIntExtra(BATTERY_EXTRA, -1);
                 if (l >= 0 && l <= 100) {
                     String name = d.getName();
-                    if (name == null) name = "Dispositivo";
+                    if (name == null) name = Lang.s(context, R.string.device);
                     remember(context, d.getAddress(), name, l, kind(d, name));
                 }
             }
@@ -161,12 +161,12 @@ final class Devices {
         String why = "";
         try {
             if (!allowed(context)) {
-                why = "Serve il permesso «Dispositivi nelle vicinanze» per questa app.";
+                why = Lang.s(context, R.string.this_app_needs_the_nearby_devices_perm);
             } else {
                 BluetoothManager m = context.getSystemService(BluetoothManager.class);
                 BluetoothAdapter a = m == null ? null : m.getAdapter();
                 if (a == null || !a.isEnabled()) {
-                    why = "Il Bluetooth è spento.";
+                    why = Lang.s(context, R.string.bluetooth_is_off);
                 } else {
                     Method level = BluetoothDevice.class.getMethod("getBatteryLevel");
                     JSONObject store = seen(context);
@@ -179,7 +179,7 @@ final class Devices {
                         } catch (RuntimeException ignored) {
                             // nome non disponibile
                         }
-                        if (name == null) name = "Dispositivo";
+                        if (name == null) name = Lang.s(context, R.string.device);
                         int kind = kind(d, name);
                         int l = -1;
                         try {
@@ -205,15 +205,16 @@ final class Devices {
                         }
                     }
                     if (out.isEmpty()) {
-                        why = error.isEmpty() ? "Nessun dispositivo collegato comunica la batteria."
-                                : "Lettura non riuscita (" + error + ").";
+                        why = error.isEmpty()
+                                ? Lang.s(context, R.string.no_connected_device_reports_its_batter)
+                                : Lang.s(context, R.string.reading_failed) + error + ").";
                     }
                 }
             }
         } catch (NoSuchMethodException e) {
-            why = "Questo telefono non permette di leggere la batteria dei dispositivi.";
+            why = Lang.s(context, R.string.this_phone_does_not_allow_reading_the);
         } catch (Throwable e) {
-            why = "Lettura non riuscita (" + e.getClass().getSimpleName() + ").";
+            why = Lang.s(context, R.string.reading_failed) + e.getClass().getSimpleName() + ").";
         }
         out.sort((x, y) -> Integer.compare(x.kind, y.kind));
         problem = why;
@@ -249,8 +250,8 @@ final class Devices {
     }
 
     /** Perché non compare nessun dispositivo (vuoto se ne è stato trovato almeno uno). */
-    static String note() {
-        return cacheAt == 0 && cache.isEmpty() ? "Lettura in corso…" : problem;
+    static String note(Context context) {
+        return cacheAt == 0 && cache.isEmpty() ? Lang.s(context, R.string.reading) : problem;
     }
 
     private static int kind(BluetoothDevice d, String name) {
@@ -275,7 +276,7 @@ final class Devices {
         invalidate();
         List<Item> list = read(context);
         if (list.isEmpty()) return problem;
-        StringBuilder s = new StringBuilder("Trovati: ");
+        StringBuilder s = new StringBuilder(Lang.s(context, R.string.found));
         for (int i = 0; i < list.size(); i++) {
             if (i > 0) s.append(", ");
             s.append(list.get(i).name).append(' ').append(list.get(i).level).append('%');

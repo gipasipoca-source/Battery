@@ -16,7 +16,7 @@
         android:layout_marginStart="12dp" android:layout_marginEnd="4dp"
         android:layout_weight="1" android:orientation="vertical">
         <TextView android:id="@+id/w_state" android:layout_width="match_parent" android:layout_height="wrap_content"
-            android:ellipsize="end" android:maxLines="1" android:text="Batteria"
+            android:ellipsize="end" android:maxLines="1" android:text="@string/battery"
             android:textColor="@color/widget_muted" android:textSize="12sp" />
         <ProgressBar android:id="@+id/w_bar" style="?android:attr/progressBarStyleHorizontal"
             android:layout_width="match_parent" android:layout_height="8dp"
