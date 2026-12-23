@@ -4,7 +4,37 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title data-i18n="battery">Batteria</title>
-<script>try { var t0 = window.app && window.app.getTheme && window.app.getTheme(); if (t0 === 'light' || t0 === 'dark' || t0 === 'amoled') document.documentElement.dataset.theme = t0; } catch (e) {}</script>
+<script>
+// Tema: data-theme e, per "dynamic", i valori delle STESSE variabili CSS (colori di Android 12+ passati da Java).
+(function(){
+  var VARS = ['--bg', '--card', '--text', '--muted', '--label', '--line', '--edge', '--glass', '--sel', '--track', '--accent'];
+  var OK = /^(#[0-9a-f]{6}|rgba\(\d{1,3},\d{1,3},\d{1,3},[0-9.]+\))$/;
+  window.applyTheme = function(t){
+    var root = document.documentElement, st = root.style, dyn = null, i;
+    for (i = 0; i < VARS.length; i++) st.removeProperty(VARS[i]);
+    if (t === 'dynamic') {
+      try {
+        var j = window.app && window.app.getDynamicColors && window.app.getDynamicColors();
+        var o = j ? JSON.parse(j) : null, good = !!(o && o.vars);
+        for (i = 0; good && i < VARS.length; i++) good = typeof o.vars[VARS[i]] === 'string' && OK.test(o.vars[VARS[i]]);
+        if (good) dyn = o;
+      } catch (e) {}
+      if (dyn) {
+        // Base chiara o scura come Android; sopra, i colori dinamici nelle stesse variabili.
+        root.dataset.theme = dyn.night ? 'dark' : 'light';
+        for (i = 0; i < VARS.length; i++) st.setProperty(VARS[i], dyn.vars[VARS[i]]);
+        return;
+      }
+      // Niente colori di sistema (Android prima della 12 o colori mancanti): come "Automatico", cioè chiaro o scuro di Android.
+      delete root.dataset.theme;
+      return;
+    }
+    if (t === 'light' || t === 'dark' || t === 'amoled') root.dataset.theme = t;
+    else delete root.dataset.theme;
+  };
+  try { applyTheme(window.app && window.app.getTheme && window.app.getTheme()); } catch (e) {}
+})();
+</script>
 <style>
 :root{color-scheme:light;--bg:#f2f2f4;--card:#fcfcfe;--text:#0b0b0d;--muted:#6b6b74;--label:#33333a;--line:#e9e9ed;--edge:rgba(255,255,255,.9);--glass:rgba(250,250,253,.92);--sel:rgba(0,0,0,.07);--track:#e3e3e8;--accent:#0a6cff;--ok:#179a58;--chg:#179a58;--okSoft:rgba(23,154,88,.14);--low:#d93f2b}
 :root[data-theme=amoled]{color-scheme:dark;--bg:#000;--card:#000;--text:#fafaff;--muted:#9b9ba4;--label:#d2d2d9;--line:#222227;--edge:rgba(255,255,255,.15);--glass:rgba(0,0,0,.94);--sel:rgba(255,255,255,.13);--track:#26262c;--accent:#3e91ff;--ok:#3ddc84;--chg:#2db86c;--okSoft:rgba(61,220,132,.17);--low:#ff6b57}
@@ -61,6 +91,9 @@ nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stro
 .seg.full{width:100%}
 .seg.full button{flex:1;padding:9px 4px}
 .seg button.on{background:var(--card);color:var(--text);box-shadow:0 1px 4px rgba(0,0,0,.14)}
+/* Cinque voci non stanno in una riga su uno schermo stretto: tre sopra e due sotto. */
+#themeSeg{flex-wrap:wrap}
+#themeSeg button{flex:1 1 30%;white-space:nowrap}
 #cRead{font-size:15px;font-weight:600;min-height:22px;margin-bottom:6px}
 #cRead small{color:var(--muted);font-weight:500;font-size:13px}
 #cSvg{display:block;width:100%;height:auto;touch-action:pan-y;user-select:none;-webkit-user-select:none}
@@ -175,8 +208,9 @@ nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stro
   <h2 data-i18n="appearance">Aspetto</h2>
   <div class="card pad">
     <div class="seg full" id="themeSeg" style="margin-bottom:12px">
-      <button data-t="auto" data-i18n="auto">Automatico</button><button data-t="light" data-i18n="theme_light">Chiaro</button><button data-t="dark" data-i18n="dark">Scuro</button><button data-t="amoled" data-i18n="amoled">Amoled</button>
+      <button data-t="auto" data-i18n="auto">Automatico</button><button data-t="light" data-i18n="theme_light">Chiaro</button><button data-t="dark" data-i18n="dark">Scuro</button><button data-t="amoled" data-i18n="amoled">Amoled</button><button data-t="dynamic" data-i18n="dynamic">Dinamico</button>
     </div>
+    <p id="dynNote" hidden data-i18n="requires_android_12_or_higher">Richiede Android 12 o superiore</p>
     <p data-i18n="auto_follows_the_android_theme_amoled">Automatico segue il tema di Android. Amoled usa il nero puro, che sugli schermi OLED spegne i pixel e risparmia batteria. La scelta vale anche per il widget.</p>
   </div>
   <h2 data-i18n="widget">Widget</h2>
@@ -362,7 +396,20 @@ function drawLimit(){
 }
 var STATUS = {1:t('unknown'),2:t('charging'),3:t('discharging'),4:t('not_charging'),5:t('fully_charged')};
 var HEALTH = {1:t('unknown_f'),2:t('good'),3:t('overheated'),4:t('dead'),5:t('over_voltage'),6:t('unspecified_failure'),7:t('too_cold')};
-var PLUG = {0:t('none_on_battery'),1:t('ac_charger'),2:'USB',4:'Wireless',8:'Dock'};
+// Fonte di alimentazione: un nome per ogni bit di BATTERY_PLUGGED (1 rete, 2 USB, 4 wireless, 8 dock); a batteria non ce n'è nessuno.
+function plugName(p){
+  var n = [];
+  if (p & 1) n.push(t('ac_charger'));
+  if (p & 2) n.push('USB');
+  if (p & 4) n.push('Wireless');
+  if (p & 8) n.push('Dock');
+  return n.join(' + ');
+}
+// Riga sotto la percentuale: lo stato e, solo se è collegato qualcosa, da dove arriva la carica. A batteria niente «·» né «Nessuna».
+function stateLine(status, plugged){
+  var src = plugName(plugged);
+  return (STATUS[status] || ND) + (src ? ' · ' + src : '');
+}
 var LIMITED = {2:t('limited_too_cold'), 3:t('limited_too_hot'), 4:t('battery_protection'), 5:t('adaptive')};
 var THERMAL = [t('normal'),t('light'),t('moderate'),t('severe'),t('critical'),t('emergency'),t('shutdown')];
 
@@ -479,7 +526,7 @@ function update(d){
   if (inow !== null) iMax = iMax === null ? Math.abs(inow) : Math.max(iMax, Math.abs(inow));
 
   document.getElementById('pct').textContent = level === null ? ND : Math.round(level) + '%';
-  document.getElementById('state').textContent = (STATUS[d.status] || ND) + ' · ' + (PLUG[d.plugged] || ND);
+  document.getElementById('state').textContent = stateLine(d.status, d.plugged);
   var fill = document.getElementById('fill');
   fill.style.width = (level || 0) + '%';
   fill.style.background = level !== null && level <= 20 ? 'var(--low)' : 'var(--ok)';
@@ -516,7 +563,7 @@ function update(d){
   el('list-stato').innerHTML =
     rows(t('charging_section'), [
       [t('status'), STATUS[d.status] || ND],
-      [t('power_source'), PLUG[d.plugged] || ND],
+      [t('power_source'), plugName(d.plugged) || (d.plugged === 0 ? t('on_battery') : ND)],
       [t('time_to_full_charge'), left],
       [t('charging_mode'), mode],
       [t('peak_charging_power'), unit(peak > 0 ? peak : null,1,'W')]
@@ -897,22 +944,28 @@ window.showDevice = function(o){
   document.addEventListener('visibilitychange', function(){ if (!document.hidden) refresh(); });
 })();
 
-// ---- Tema: automatico (segue Android), chiaro, scuro o amoled
+// ---- Tema: automatico (segue Android), chiaro, scuro, amoled o dinamico (Android 12+)
 (function(){
   var seg = el('themeSeg'), cur = 'auto';
   try { cur = (window.app && window.app.getTheme && window.app.getTheme()) || 'auto'; } catch (x) {}
+  // Sotto Android 12 il Dinamico ripiega su chiaro o scuro di Android: la nota lo dice.
+  var supported = true;
+  try { if (window.app && window.app.dynamicSupported) supported = !!window.app.dynamicSupported(); } catch (x) {}
+  el('dynNote').hidden = supported;
   function apply(t){
     cur = t;
-    if (t === 'light' || t === 'dark' || t === 'amoled') document.documentElement.dataset.theme = t;
-    else delete document.documentElement.dataset.theme;
+    applyTheme(t);
     [].forEach.call(seg.querySelectorAll('button'), function(b){ b.classList.toggle('on', b.dataset.t === t); });
   }
   [].forEach.call(seg.querySelectorAll('button'), function(b){
     b.onclick = function(){
-      apply(b.dataset.t);
+      // Prima si salva la scelta, poi si leggono i colori: Java li dà comunque, ma così tema e barre di sistema restano allineati.
       if (window.app && window.app.setTheme) window.app.setTheme(b.dataset.t);
+      apply(b.dataset.t);
     };
   });
+  // Java lo chiama alla riapertura dell'app: se sono cambiati sfondo o tema di Android, i colori dinamici si rileggono.
+  window.themeChanged = function(){ if (cur === 'dynamic') applyTheme('dynamic'); };
   apply(cur);
 })();
 

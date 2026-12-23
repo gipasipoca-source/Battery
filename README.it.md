@@ -2,6 +2,10 @@
 
 App Android (10 o successivo) che mostra i valori della batteria. Per pubblicarla su Google Play vedi `RELEASE.md`.
 
+## Novità della 2.8.5
+- Nuovo tema **Dinamico** (Material You): in Dettagli, «Aspetto», scegli Dinamico per usare i colori dello sfondo di Android 12 o successivo. Segue il chiaro o scuro del telefono; sotto Android 12 ripiega sul tema chiaro o scuro di sistema e la scelta dice «Richiede Android 12 o superiore».
+- La scheda Stato non mostra più «Nessuna (a batteria)»: quando non è in carica dice solo «In scarica».
+
 ## Aggiornamenti e privacy
 In Dettagli, sezione «Aggiornamenti», si vede la versione installata e si può cercare una versione nuova su GitHub con un tocco («Cerca aggiornamenti»). Il «Controllo automatico» è attivo di default: controlla al massimo una volta al giorno e solo quando apri l'app (mai dal widget né in background); se trova una versione più recente mostra un avviso una sola volta per quella versione, e in Dettagli resta indicato che l'aggiornamento è disponibile. Si può spegnere con l'interruttore; il pulsante manuale funziona anche da spento. Il controllo legge solo la Release più recente di questo repository e non invia nessun dato del telefono.
 
@@ -36,7 +40,7 @@ Tieni premuto sulla Home, Widget, Batteria. Si ridimensiona a qualsiasi misura: 
 La scheda Consumi mostra il grafico del livello (6, 24 o 48 ore; verde quando è collegato al caricatore o il livello sale; si aggiorna dal vivo, con il tempo prima della ricarica e da quanto è staccato) e l'elenco delle app con la percentuale di batteria usata (un tocco su un'app apre le sue «Informazioni applicazione» di Android) dall'ultima carica completa. I dati sono quelli di `dumpsys batterystats`, letti tramite Shizuku.
 
 ## Pagine e tema
-Si passa da una scheda all'altra anche con lo swipe a sinistra e a destra. In Dettagli, «Aspetto» sceglie il tema: automatico (segue Android), chiaro, scuro o Amoled (nero puro, per gli schermi OLED); la scelta vale anche per il widget.
+Si passa da una scheda all'altra anche con lo swipe a sinistra e a destra. In Dettagli, «Aspetto» sceglie il tema: automatico (segue Android), chiaro, scuro, Amoled (nero puro, per gli schermi OLED) o Dinamico (i colori dello sfondo di Android 12 o successivo, Material You; segue il chiaro o scuro del telefono e sotto Android 12 ripiega sul chiaro o scuro di sistema); la scelta vale anche per il widget.
 
 Il titolo di ogni scheda è grande e al centro; scorrendo sfuma e si riduce a un titolo piccolo in alto a sinistra, come in Impostazioni di One UI.
 

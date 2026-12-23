@@ -217,7 +217,7 @@ public class MainActivity extends Activity implements Runnable {
                 runOnUiThread(() -> web.loadUrl(page() + "#dettagli"));
             }
 
-            /** Tema scelto: "auto", "light", "dark" o "amoled". */
+            /** Tema scelto: "auto", "light", "dark", "amoled" o "dynamic". */
             @JavascriptInterface
             public String getTheme() {
                 return Theme.get(MainActivity.this);
@@ -225,10 +225,23 @@ public class MainActivity extends Activity implements Runnable {
 
             @JavascriptInterface
             public void setTheme(String theme) {
-                if (!"auto".equals(theme) && !"light".equals(theme) && !"dark".equals(theme) && !"amoled".equals(theme)) return;
+                if (theme == null || !Theme.valid(theme)) return;
                 Theme.set(MainActivity.this, theme);
                 runOnUiThread(MainActivity.this::applyChrome);
                 BatteryWidget.updateAll(MainActivity.this);
+            }
+
+            /** Vero da Android 12: sotto, il tema Dinamico ripiega su chiaro o scuro di sistema (e la pagina lo scrive). */
+            @JavascriptInterface
+            public boolean dynamicSupported() {
+                return Build.VERSION.SDK_INT >= DynamicColors.MIN_SDK;
+            }
+
+            /** Colori del tema Dinamico in JSON (variabili CSS); stringa vuota se non ci sono: la pagina ripiega su chiaro o scuro. */
+            @JavascriptInterface
+            public String getDynamicColors() {
+                DynamicColors.Result r = dynamicColors();
+                return r == null ? "" : r.json();
             }
 
             /** Donazione: apre nel browser un indirizzo fisso (non è la pagina a scegliere dove andare). */
@@ -349,6 +362,8 @@ public class MainActivity extends Activity implements Runnable {
     protected void onResume() {
         super.onResume();
         applyChrome();
+        // Dinamico: se nel frattempo sono cambiati sfondo o tema di Android, la pagina rilegge i colori.
+        if (Theme.dynamic(this)) web.evaluateJavascript("window.themeChanged && themeChanged()", null);
         LiveService.sync(this);
         web.post(this);
         // Controllo aggiornamenti automatico: solo qui, all'apertura dell'app (mai dal widget o da servizi), e al massimo ogni 24 ore.
@@ -400,6 +415,14 @@ public class MainActivity extends Activity implements Runnable {
     private void applyChrome() {
         boolean night = Theme.night(this);
         int bg = night ? Theme.BG_DARK : Theme.BG_LIGHT;
+        if (Theme.dynamic(this)) {
+            // Dinamico: stesso sfondo della pagina; senza colori di sistema resta chiaro o scuro di Android (già impostato sopra).
+            DynamicColors.Result r = dynamicColors();
+            if (r != null) {
+                night = r.night;
+                bg = r.bg;
+            }
+        }
         Window w = getWindow();
         w.setBackgroundDrawable(new ColorDrawable(bg));
         w.setStatusBarColor(bg);
@@ -419,6 +442,40 @@ public class MainActivity extends Activity implements Runnable {
             d.setSystemUiVisibility(night ? d.getSystemUiVisibility() & ~light : d.getSystemUiVisibility() | light);
         }
     }
+
+    /**
+     * Colori Material You di Android 12+ (android.R.color.system_accent1/accent2/neutral1/neutral2_*), riletti a ogni richiesta:
+     * se l'utente cambia sfondo o tema di sistema, alla riapertura dell'app sono quelli nuovi. Null prima di Android 12
+     * o se i colori non ci sono.
+     */
+    private DynamicColors.Result dynamicColors() {
+        return DynamicColors.forDevice(Build.VERSION.SDK_INT, (group, tone) -> getResources().getColor(SYSTEM_COLORS[group][tone], getTheme()),
+                Theme.systemNight(this));
+    }
+
+    // Toni 0, 10, 50, 100, 200, 300, 400, 500, 600, 700, 800, 900, 1000 di ogni gruppo (stesso ordine di DynamicColors).
+    private static final int[][] SYSTEM_COLORS = {
+            {android.R.color.system_accent1_0, android.R.color.system_accent1_10, android.R.color.system_accent1_50,
+                    android.R.color.system_accent1_100, android.R.color.system_accent1_200, android.R.color.system_accent1_300,
+                    android.R.color.system_accent1_400, android.R.color.system_accent1_500, android.R.color.system_accent1_600,
+                    android.R.color.system_accent1_700, android.R.color.system_accent1_800, android.R.color.system_accent1_900,
+                    android.R.color.system_accent1_1000},
+            {android.R.color.system_accent2_0, android.R.color.system_accent2_10, android.R.color.system_accent2_50,
+                    android.R.color.system_accent2_100, android.R.color.system_accent2_200, android.R.color.system_accent2_300,
+                    android.R.color.system_accent2_400, android.R.color.system_accent2_500, android.R.color.system_accent2_600,
+                    android.R.color.system_accent2_700, android.R.color.system_accent2_800, android.R.color.system_accent2_900,
+                    android.R.color.system_accent2_1000},
+            {android.R.color.system_neutral1_0, android.R.color.system_neutral1_10, android.R.color.system_neutral1_50,
+                    android.R.color.system_neutral1_100, android.R.color.system_neutral1_200, android.R.color.system_neutral1_300,
+                    android.R.color.system_neutral1_400, android.R.color.system_neutral1_500, android.R.color.system_neutral1_600,
+                    android.R.color.system_neutral1_700, android.R.color.system_neutral1_800, android.R.color.system_neutral1_900,
+                    android.R.color.system_neutral1_1000},
+            {android.R.color.system_neutral2_0, android.R.color.system_neutral2_10, android.R.color.system_neutral2_50,
+                    android.R.color.system_neutral2_100, android.R.color.system_neutral2_200, android.R.color.system_neutral2_300,
+                    android.R.color.system_neutral2_400, android.R.color.system_neutral2_500, android.R.color.system_neutral2_600,
+                    android.R.color.system_neutral2_700, android.R.color.system_neutral2_800, android.R.color.system_neutral2_900,
+                    android.R.color.system_neutral2_1000},
+    };
 
     @Override
     protected void onPause() {

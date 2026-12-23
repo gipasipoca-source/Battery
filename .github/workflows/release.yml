@@ -7,9 +7,9 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: Versione da pubblicare, uguale a versionName in app/build.gradle (per esempio 2.8.4)
+        description: Versione da pubblicare, uguale a versionName in app/build.gradle (per esempio 2.8.5)
         required: true
-        default: '2.8.4'
+        default: '2.8.5'
         type: string
 
 # Permessi minimi: contents per creare tag e Release, actions per scaricare l'artefatto.
@@ -33,7 +33,7 @@ jobs:
       - name: Controlla la versione e che tag e Release non esistano già
         run: |
           if ! [[ "$VERSION" =~ ^[0-9]+(\.[0-9]+)+$ ]]; then
-            echo "::error::La versione \"$VERSION\" non è valida: usa solo numeri separati da punti, per esempio 2.8.4."
+            echo "::error::La versione \"$VERSION\" non è valida: usa solo numeri separati da punti, per esempio 2.8.5."
             exit 1
           fi
           TAG="v$VERSION"
@@ -131,11 +131,15 @@ jobs:
           cat > notes.md <<EOF
           Free and open source battery app for Android.
 
+          ## What's new in $VERSION
+          - New Dynamic theme (Material You): in Details, under Appearance, choose Dynamic to use your wallpaper colors on Android 12 or later. It follows the light or dark mode of the phone, and on older Android versions it falls back to the system light or dark theme.
+          - The Status screen no longer shows "None (on battery)": when the phone is not charging it just says "Discharging".
+
           ## Features
           - Charge limit on Samsung phones with Shizuku: choose a level from 50% to 100% and charging really stops there
           - Resizable home screen widget, from 1x1 to 4x4
           - Battery usage chart for the last 6, 24 or 48 hours
-          - Light, dark and AMOLED themes
+          - Light, dark, AMOLED and Dynamic themes: Dynamic uses your wallpaper colors (Material You) on Android 12 or later
           - Battery level of connected Bluetooth devices
           - Update check against GitHub, manual or automatic: the automatic check is on by default (once a day, only when you open the app) and can be turned off in Details
           - A PayPal button in the Limit tab, if you want to support the project

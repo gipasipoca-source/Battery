@@ -1,6 +1,10 @@
 # Pubblicare Batteria su Google Play
 
-Versione del progetto: 2.8.4 (versionCode 27). In questo progetto non c'è nessuna chiave né password.
+Versione del progetto: 2.8.5 (versionCode 28). In questo progetto non c'è nessuna chiave né password.
+
+## Novità della 2.8.5
+- Nuovo tema **Dinamico** (Material You), in Dettagli → Aspetto: usa i colori di Android 12 o successivo (`system_accent1/2` e `system_neutral1/2`) e segue il chiaro o scuro del telefono; sotto Android 12 ripiega sul chiaro o scuro di sistema. Il widget con questo tema segue il chiaro o scuro di Android.
+- Corretta la riga di stato: a batteria si legge solo «In scarica» (in inglese «Discharging»), senza «Nessuna (a batteria)».
 
 ## 1. Aprire il progetto
 - Android Studio recente (Ladybug o successivo). Il JDK 17 è incluso e l'SDK Platform 34 lo propone da solo.

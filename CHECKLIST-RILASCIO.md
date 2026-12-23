@@ -1,0 +1,55 @@
+# Checklist di rilascio
+
+Si spunta in ordine, a ogni versione (qui `X.Y.Z` è la nuova versione, per esempio `2.8.5`). Non si pubblica niente finché non lo decide chi sta rilasciando.
+
+## 1. Versione
+- [ ] `app/build.gradle`: `versionName 'X.Y.Z'` e `versionCode` aumentato di 1 rispetto alla versione pubblicata.
+- [ ] Altri riferimenti alla versione aggiornati (per esempio la riga «Versione del progetto» in `RELEASE.md`). Quelli storici (le versioni già pubblicate) non si toccano.
+- [ ] Non si modificano Release, tag e APK già pubblicati.
+
+## 2. Testi e traduzioni
+- [ ] `app/src/main/assets/i18n.js`: stesse chiavi in italiano e in inglese (stesso numero, nessuna solo in una lingua) e nessuna chiave mancante in pagina (`window.missing` vuoto).
+- [ ] Testi Java in `res/values` e `res/values-en` allineati, se si è toccato qualcosa lì.
+
+## 3. Documenti
+- [ ] `README.md` (inglese) e `README.it.md` (italiano) aggiornati: funzioni, novità della versione, frase sulla privacy («No ads and no tracking. The only network connection is the update check to GitHub, which can be turned off in Details.» / «Niente pubblicità e niente tracciamento. L'unica connessione di rete è il controllo aggiornamenti su GitHub, che si può spegnere in Dettagli.»). Se si aggiunge un'altra connessione di rete, la frase va rivista.
+- [ ] `RELEASE.md`: versione e novità.
+- [ ] Nessuna chiave, password o dato personale nel codice o nei documenti.
+
+## 4. Workflow di pubblicazione
+- [ ] `.github/workflows/release.yml`: valore predefinito del campo `version` e esempi uguali a `X.Y.Z`; note della Release aggiornate (novità della versione, funzioni, frase sulla privacy).
+- [ ] Le verifiche del workflow restano tutte: versione valida, tag e Release non esistenti, un solo APK, firma (non di debug), pacchetto `it.valori.batteria`, `versionName` uguale alla versione chiesta.
+- [ ] `.github/workflows/apk.yml` («Batteria Release») non si cambia senza motivo.
+
+## 5. Test della pagina (Playwright)
+- [ ] Pagina con i quattro temi (chiaro, scuro, Amoled, dinamico con colori di prova chiari e scuri) in italiano e in inglese: zero errori JavaScript, nessuna chiave mancante, nessun testo tagliato, contrasto leggibile.
+- [ ] Riga di stato in tutti gli stati di carica, in italiano e in inglese (a batteria: solo «In scarica» / «Discharging», mai «None»).
+- [ ] Scheda Limite (card PayPal) e Dettagli (Aggiornamenti) in tutti i temi.
+- [ ] Regressione completa: tutti i test passano, nessuno saltato.
+- [ ] Si guardano gli screenshot, non ci si fida solo dei numeri.
+- [ ] Se si tocca la logica Java che non dipende da Android (per esempio `UpdateRules`, `DynamicColors`): prova con un programma Java a parte, fuori dal repository.
+
+## 6. Compilazione su ramo temporaneo
+In locale l'app non si compila. Prima del push su `app-batteria` si verifica su GitHub:
+- [ ] Commit in locale con il messaggio concordato.
+- [ ] `git push origin HEAD:refs/heads/verifica-X.Y.Z`
+- [ ] Avviare a mano il workflow **Batteria Release** su quel ramo (Actions, Batteria Release, Run workflow, ramo `verifica-X.Y.Z`) e aspettare che finisca con successo (APK e AAB firmati).
+- [ ] Solo se riesce: `git push origin HEAD:app-batteria` (lo stesso commit). Se fallisce, ci si ferma e si corregge prima.
+- [ ] Aspettare l'esecuzione di **Batteria Release** partita da quel push su `app-batteria` e controllare che riesca.
+
+## 7. Pubblicazione della Release
+Solo quando chi rilascia dà il via.
+- [ ] Actions, **Batteria Pubblica Release**, Run workflow dal ramo `app-batteria`, campo `version` = `X.Y.Z`.
+- [ ] Il workflow usa l'APK dell'ultima esecuzione riuscita di Batteria Release su `app-batteria`: deve essere quella del commit da pubblicare.
+- [ ] Controllare che esista la Release `vX.Y.Z` con allegato **solo** `Battery-X.Y.Z.apk` (firmato), oltre agli archivi automatici del codice sorgente.
+- [ ] Se il workflow fallisce non si ripete a caso: si legge il passaggio che si è fermato, e non si creano tag o Release duplicati.
+
+## 8. Pulizia
+- [ ] Cancellare il ramo temporaneo `verifica-X.Y.Z` (GitHub, Branches, cestino; oppure `git push origin --delete verifica-X.Y.Z`). Dalle sessioni di Claude Code la cancellazione di rami può essere bloccata dal proxy: in quel caso va fatta a mano da GitHub.
+
+## 9. Avviso di aggiornamento
+Non si creano Release o tag finti per provarlo. Si prova con le versioni vere:
+- [ ] Con la versione **precedente** installata sul telefono (per esempio la 2.8.4 quando si rilascia la 2.8.5): Dettagli, Aggiornamenti, «Cerca aggiornamenti» deve dire «Aggiornamento disponibile: X.Y.Z» con il pulsante «Scarica aggiornamento».
+- [ ] Il controllo automatico (acceso di default) alla riapertura dell'app, al massimo una volta ogni 24 ore: avviso con «Scarica» e «Più tardi», una sola volta per versione; dopo «Più tardi» in Dettagli resta «Aggiornamento disponibile».
+- [ ] Installata la nuova versione: «L'app è aggiornata».
+- [ ] Con l'interruttore «Controllo automatico» spento l'app non contatta GitHub da sola, ma il pulsante manuale funziona.

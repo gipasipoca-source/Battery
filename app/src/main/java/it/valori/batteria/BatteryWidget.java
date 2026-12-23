@@ -144,8 +144,8 @@ public class BatteryWidget extends AppWidgetProvider {
         // Opacità 0–100 → alfa 1–254 (One UI sfoca solo in questo intervallo); a 0% lo sfondo sparisce del tutto.
         int opacity = prefs.getInt("opacity", DEFAULT_OPACITY);
         i.alpha = opacity <= 0 ? 0 : 1 + Math.round(opacity * 253 / 100f);
-        // Tema scelto nell'app; "automatico" segue Android.
-        i.manual = !"auto".equals(Theme.get(context));
+        // Tema scelto nell'app; "automatico" e "dinamico" seguono Android.
+        i.manual = Theme.manual(context);
         i.night = Theme.night(context);
         i.amoled = Theme.amoled(context);
         return i;
