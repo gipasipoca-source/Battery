@@ -152,6 +152,26 @@ var I18N = {
     show: "Mostra",
     hide: "Nascondi",
     watches_headphones_and_other_bluetooth_devices: "Orologio, cuffie e altri dispositivi Bluetooth compaiono nella scheda Stato, tra le misure e «Ricarica», e in alto a destra nel widget 4×2 e in quello grande. Se un dispositivo non comunica la batteria non c'è modo di mostrarla.",
+    updates: "Aggiornamenti",
+    current_version: "Versione attuale {0}",
+    check_for_updates: "Cerca aggiornamenti",
+    automatic_check: "Controllo automatico",
+    checks_github_once_a_day_no_tracking: "Controlla GitHub una volta al giorno. Nessun tracciamento.",
+    up_to_date: "L'app è aggiornata",
+    update_available_version: "Aggiornamento disponibile: {0}",
+    download_update: "Scarica aggiornamento",
+    last_checked: "Ultimo controllo: {0}",
+    never: "Mai",
+    checking: "Controllo in corso...",
+    update_check_failed: "Impossibile controllare gli aggiornamenti",
+    update_notice_title: "Aggiornamento disponibile",
+    update_notice_text: "È disponibile la versione {0}.",
+    download: "Scarica",
+    later: "Più tardi",
+    support_the_project: "Sostieni il progetto",
+    support_text: "Battery è gratuita, senza pubblicità e senza tracciamento. Se la trovi utile, puoi sostenere lo sviluppo con una piccola donazione.",
+    donate_with_paypal: "Dona con PayPal"
+
   },
   en: {
     // Barra e titoli
@@ -293,6 +313,25 @@ var I18N = {
     show: "Show",
     hide: "Hide",
     watches_headphones_and_other_bluetooth_devices: "Watches, headphones and other Bluetooth devices appear on the Status tab, between the readings and “Charging”, and at the top right of the 4×2 and large widgets. If a device does not report its battery, there is no way to show it.",
+    updates: "Updates",
+    current_version: "Current version {0}",
+    check_for_updates: "Check for updates",
+    automatic_check: "Automatic check",
+    checks_github_once_a_day_no_tracking: "Checks GitHub once a day. No tracking.",
+    up_to_date: "The app is up to date",
+    update_available_version: "Update available: {0}",
+    download_update: "Download update",
+    last_checked: "Last checked: {0}",
+    never: "Never",
+    checking: "Checking...",
+    update_check_failed: "Couldn't check for updates",
+    update_notice_title: "Update available",
+    update_notice_text: "Version {0} is available.",
+    download: "Download",
+    later: "Later",
+    support_the_project: "Support the project",
+    support_text: "Battery is free, with no ads and no tracking. If you find it useful, you can support development with a small donation.",
+    donate_with_paypal: "Donate with PayPal"
   }
 };
 

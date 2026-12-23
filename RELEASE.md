@@ -1,6 +1,6 @@
 # Pubblicare Batteria su Google Play
 
-Versione del progetto: 2.7.1 (versionCode 22). In questo progetto non c'è nessuna chiave né password.
+Versione del progetto: 2.8.4 (versionCode 27). In questo progetto non c'è nessuna chiave né password.
 
 ## 1. Aprire il progetto
 - Android Studio recente (Ladybug o successivo). Il JDK 17 è incluso e l'SDK Platform 34 lo propone da solo.

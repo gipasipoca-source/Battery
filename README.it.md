@@ -2,6 +2,11 @@
 
 App Android (10 o successivo) che mostra i valori della batteria. Per pubblicarla su Google Play vedi `RELEASE.md`.
 
+## Aggiornamenti e privacy
+In Dettagli, sezione «Aggiornamenti», si vede la versione installata e si può cercare una versione nuova su GitHub con un tocco («Cerca aggiornamenti»). Il «Controllo automatico» è attivo di default: controlla al massimo una volta al giorno e solo quando apri l'app (mai dal widget né in background); se trova una versione più recente mostra un avviso una sola volta per quella versione, e in Dettagli resta indicato che l'aggiornamento è disponibile. Si può spegnere con l'interruttore; il pulsante manuale funziona anche da spento. Il controllo legge solo la Release più recente di questo repository e non invia nessun dato del telefono.
+
+Niente pubblicità e niente tracciamento. L'unica connessione di rete è il controllo aggiornamenti su GitHub, che si può spegnere in Dettagli.
+
 ## Compilare su GitHub (anche dal telefono)
 1. Carica in un repository tutto il contenuto di questa cartella, compresa `.github`.
 2. Il workflow **Batteria Release** parte da solo a ogni push sul ramo `app-batteria`. Si può avviare anche a mano: scheda **Actions**, **Batteria Release**, **Run workflow**.

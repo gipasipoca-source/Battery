@@ -12,6 +12,10 @@ A free and open source Android app to check your phone's battery.
 - Battery level of connected Bluetooth devices, such as earbuds and watches
 - Optional advanced features with Shizuku, for example charge cycles on Samsung devices and per-app battery usage
 - Charge limit on Samsung phones: choose a level from 50% to 100% and charging stops there (requires Shizuku)
+- Update check against GitHub, manual from the Details tab or automatic (on by default, at most once a day, only when you open the app); it can be turned off in Details
+
+## Privacy
+No ads and no tracking. The only network connection is the update check to GitHub, which can be turned off in Details.
 
 ## Requirements
 - Android 10 or later

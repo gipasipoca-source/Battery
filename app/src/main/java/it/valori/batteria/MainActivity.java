@@ -59,6 +59,9 @@ public class MainActivity extends Activity implements Runnable {
     private final Map<String, String> icons = new HashMap<>();
     private final ExecutorService device = Executors.newSingleThreadExecutor();
     private volatile boolean loadingDevice;
+    // Il controllo aggiornamenti ha un thread suo: la rete non deve rallentare le letture della batteria.
+    private final ExecutorService updater = Executors.newSingleThreadExecutor();
+    private static final String DONATE = "https://www.paypal.me/SimonePola92";
 
     private final ServiceConnection connection = new ServiceConnection() {
         @Override
@@ -228,6 +231,47 @@ public class MainActivity extends Activity implements Runnable {
                 BatteryWidget.updateAll(MainActivity.this);
             }
 
+            /** Donazione: apre nel browser un indirizzo fisso (non è la pagina a scegliere dove andare). */
+            @JavascriptInterface
+            public void openDonate() {
+                openLink(DONATE);
+            }
+
+            // ---- Aggiornamenti (Dettagli > Aggiornamenti)
+
+            /** Stato del controllo, in JSON (vedi Updates.state). */
+            @JavascriptInterface
+            public String getUpdateState() {
+                try {
+                    return Updates.state(MainActivity.this).toString();
+                } catch (JSONException e) {
+                    return "{}";
+                }
+            }
+
+            /** Controllo manuale: parte subito, anche con l'automatico spento e senza il limite delle 24 ore. */
+            @JavascriptInterface
+            public void checkUpdates() {
+                runOnUiThread(() -> runUpdateCheck(true));
+            }
+
+            @JavascriptInterface
+            public void setAutoUpdates(boolean on) {
+                Updates.setAuto(MainActivity.this, on);
+            }
+
+            /** Apre il download dell'aggiornamento (indirizzo scelto e controllato da Java, mai dalla pagina). */
+            @JavascriptInterface
+            public void openUpdate() {
+                openLink(Updates.target(MainActivity.this));
+            }
+
+            /** La pagina ha mostrato l'avviso per questa versione: non si mostra più. */
+            @JavascriptInterface
+            public void noticeShown(String version) {
+                Updates.noticeShown(MainActivity.this, version == null ? "" : version);
+            }
+
             /** Opacità dello sfondo del widget, 0–100. */
             @JavascriptInterface
             public int getOpacity() {
@@ -307,6 +351,49 @@ public class MainActivity extends Activity implements Runnable {
         applyChrome();
         LiveService.sync(this);
         web.post(this);
+        // Controllo aggiornamenti automatico: solo qui, all'apertura dell'app (mai dal widget o da servizi), e al massimo ogni 24 ore.
+        runUpdateCheck(false);
+    }
+
+    /** Controllo aggiornamenti in un thread a parte; la pagina riceve lo stato all'inizio e alla fine. */
+    private void runUpdateCheck(boolean manual) {
+        if (!Updates.begin(this, manual)) return;
+        pushUpdates();
+        final android.content.Context app = getApplicationContext();
+        try {
+            updater.execute(() -> {
+                UpdateChecker.Release release = null;
+                try {
+                    release = UpdateChecker.fetch();
+                } catch (Exception e) {
+                    // GitHub non risponde, risposta non valida o limite di richieste: controllo fallito.
+                }
+                Updates.finish(app, release, manual);
+                web.post(this::pushUpdates);
+            });
+        } catch (RuntimeException e) {
+            Updates.abort();
+        }
+    }
+
+    private void pushUpdates() {
+        try {
+            web.evaluateJavascript("window.updateChanged && updateChanged(" + Updates.state(this) + ")", null);
+        } catch (JSONException ignored) {
+            // la pagina riprova alla prossima apertura
+        }
+    }
+
+    /** Apre un indirizzo nel browser. Se non c'è un browser (o non può aprirlo) non succede niente. */
+    private void openLink(String url) {
+        runOnUiThread(() -> {
+            try {
+                startActivity(new Intent(Intent.ACTION_VIEW, android.net.Uri.parse(url))
+                        .addCategory(Intent.CATEGORY_BROWSABLE));
+            } catch (RuntimeException e) {
+                // nessun browser disponibile
+            }
+        });
     }
 
     /** Colori di finestra, barre di sistema e sfondo della pagina secondo il tema scelto. */
@@ -475,6 +562,7 @@ public class MainActivity extends Activity implements Runnable {
         worker.shutdown();
         slow.shutdown();
         device.shutdown();
+        updater.shutdown();
         super.onDestroy();
     }
 

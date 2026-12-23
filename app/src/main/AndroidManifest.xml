@@ -10,6 +10,8 @@
     <uses-permission android:name="android.permission.BLUETOOTH" android:maxSdkVersion="30" />
     <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <!-- Solo per il controllo aggiornamenti (una richiesta a GitHub, che si può spegnere in Dettagli) -->
+    <uses-permission android:name="android.permission.INTERNET" />
 
     <!-- Nome e icona delle app nella scheda Consumi: restano visibili le app con icona nel launcher -->
     <queries>

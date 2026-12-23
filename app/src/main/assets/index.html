@@ -82,6 +82,33 @@ nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stro
 .app.tap:active{opacity:.55}
 .sub{padding:0 22px 10px}
 .msg{padding:14px 4px;text-align:center}
+/* Pulsanti a tutta larghezza (Aggiornamenti e donazione) */
+.btn{display:block;width:100%;height:52px;margin-top:12px;border:0;border-radius:26px;background:var(--accent);color:#fff;font:700 16px system-ui,sans-serif}
+.btn:disabled{opacity:.5}
+.btn[hidden]{display:none}
+#updGet:not([hidden])+#updCheck{background:var(--track);color:var(--text)}
+/* Card "Sostieni il progetto": staccata dal limite di carica, con il suo colore */
+.don{margin-top:26px;text-align:center}
+.don .ic{display:flex;align-items:center;justify-content:center;width:54px;height:54px;margin:0 auto 12px;border-radius:50%;background:rgba(214,51,108,.15);color:#d6336c}
+.don .ic svg{width:27px;height:27px;fill:currentColor}
+.don h3{font-size:18px;font-weight:700}
+.don p{margin-top:8px;font-size:14px}
+.don .btn{background:#d6336c;margin-top:16px}
+/* Aggiornamenti */
+#updStatus{margin-top:10px;font-size:15px;font-weight:600}
+#updStatus[hidden]{display:none}
+#updStatus.ok{color:var(--ok)}
+#updStatus.acc{color:var(--accent)}
+#updStatus.bad{color:var(--low)}
+#updLast{margin-top:4px;color:var(--muted);font-size:13px}
+/* Avviso di aggiornamento: una sola volta per versione, sopra la barra in basso */
+#updNote{position:fixed;left:14px;right:14px;bottom:98px;z-index:5;padding:16px 18px;border-radius:24px;background:var(--glass);-webkit-backdrop-filter:blur(22px) saturate(1.8);backdrop-filter:blur(22px) saturate(1.8);box-shadow:inset 0 0 0 1px var(--edge),0 8px 28px rgba(0,0,0,.25)}
+#updNote[hidden]{display:none}
+#updNote b{display:block;font-size:15px}
+#updNote span{display:block;margin-top:3px;color:var(--muted);font-size:14px}
+.nbtns{display:flex;gap:10px;margin-top:12px}
+.nbtns button{flex:1;height:42px;border:0;border-radius:21px;background:var(--accent);color:#fff;font:700 14px system-ui,sans-serif}
+.nbtns button.alt{background:var(--track);color:var(--text)}
 </style>
 </head>
 <body>
@@ -109,6 +136,12 @@ nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stro
   </div>
   <button id="apply" disabled data-i18n="apply">Applica</button>
   <p id="limMsg"></p>
+  <div class="card pad don" id="donate">
+    <div class="ic"><svg viewBox="0 0 24 24"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg></div>
+    <h3 data-i18n="support_the_project">Sostieni il progetto</h3>
+    <p data-i18n="support_text">Battery è gratuita, senza pubblicità e senza tracciamento. Se la trovi utile, puoi sostenere lo sviluppo con una piccola donazione.</p>
+    <button class="btn" id="donateBtn" data-i18n="donate_with_paypal">Dona con PayPal</button>
+  </div>
 </section>
 
 <section id="t-consumi">
@@ -163,6 +196,19 @@ nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stro
     <p data-i18n="watches_headphones_and_other_bluetooth_devices">Orologio, cuffie e altri dispositivi Bluetooth compaiono nella scheda Stato, tra le misure e «Ricarica», e in alto a destra nel widget 4×2 e in quello grande. Se un dispositivo non comunica la batteria non c'è modo di mostrarla.</p>
     <p id="devInfo" style="margin-top:6px"></p>
   </div>
+  <h2 data-i18n="updates">Aggiornamenti</h2>
+  <div class="card pad" id="updCard">
+    <div class="row" style="padding:0;border:0"><span id="updVer"></span></div>
+    <div id="updStatus" role="status" aria-live="polite" hidden></div>
+    <div id="updLast"></div>
+    <button class="btn" id="updGet" hidden data-i18n="download_update">Scarica aggiornamento</button>
+    <button class="btn" id="updCheck" data-i18n="check_for_updates">Cerca aggiornamenti</button>
+    <div class="row" style="padding:0;border:0;margin-top:18px"><span data-i18n="automatic_check">Controllo automatico</span></div>
+    <div class="seg full" id="updSeg" style="margin-top:10px">
+      <button data-v="1" data-i18n="on">Attivo</button><button data-v="0" data-i18n="off">Spento</button>
+    </div>
+    <p data-i18n="checks_github_once_a_day_no_tracking">Controlla GitHub una volta al giorno. Nessun tracciamento.</p>
+  </div>
 </section>
 
 <nav>
@@ -172,6 +218,11 @@ nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stro
   <button data-tab="telefono" data-title="Telefono" data-i18n-data-title="phone"><svg viewBox="0 0 24 24"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/></svg><span data-i18n="phone">Telefono</span></button>
   <button data-tab="dettagli" data-title="Dettagli" data-i18n-data-title="details"><svg viewBox="0 0 24 24"><path d="M9 7h11M9 12h11M9 17h11M4 7h.01M4 12h.01M4 17h.01"/></svg><span data-i18n="details">Dettagli</span></button>
 </nav>
+<div id="updNote" role="alert" hidden>
+  <b data-i18n="update_notice_title">Aggiornamento disponibile</b>
+  <span id="updNoteText"></span>
+  <div class="nbtns"><button id="updNoteGo" data-i18n="download">Scarica</button><button class="alt" id="updNoteLater" data-i18n="later">Più tardi</button></div>
+</div>
 <script src="i18n.js"></script>
 <script>
 applyI18n();
@@ -863,6 +914,73 @@ window.showDevice = function(o){
     };
   });
   apply(cur);
+})();
+
+// ---- Donazione: il tocco apre il browser; l'indirizzo lo sceglie Java
+el('donateBtn').onclick = function(){
+  try { if (window.app && window.app.openDonate) window.app.openDonate(); } catch (x) {}
+};
+
+// ---- Aggiornamenti: stato e azioni passano da Java (UpdateChecker, Updates); qui solo la presentazione
+(function(){
+  var UPD = null, seg = el('updSeg');
+  function read(){
+    try { if (window.app && window.app.getUpdateState) return JSON.parse(window.app.getUpdateState()); } catch (x) {}
+    return null;
+  }
+  function paint(){
+    if (!UPD) return;
+    el('updVer').textContent = t('current_version', UPD.version);
+    var txt = '', cls = '';
+    if (UPD.checking) txt = t('checking');
+    else if (UPD.status === 'available'){ txt = t('update_available_version', UPD.latest); cls = 'acc'; }
+    else if (UPD.status === 'uptodate'){ txt = t('up_to_date'); cls = 'ok'; }
+    else if (UPD.status === 'error'){ txt = t('update_check_failed'); cls = 'bad'; }
+    el('updStatus').textContent = txt;
+    el('updStatus').className = cls;
+    el('updStatus').hidden = !txt;
+    el('updLast').textContent = t('last_checked', UPD.checked ? day(UPD.checked) : t('never'));
+    // Il download c'è solo se esiste una versione più recente; durante un controllo il pulsante non si può ripremere.
+    el('updGet').hidden = UPD.status !== 'available';
+    el('updCheck').disabled = !!UPD.checking;
+    el('updCheck').textContent = t(UPD.checking ? 'checking' : 'check_for_updates');
+    [].forEach.call(seg.querySelectorAll('button'), function(b){ b.classList.toggle('on', (b.dataset.v === '1') === !!UPD.auto); });
+  }
+  // Avviso discreto, una sola volta per versione: Java lo segna come mostrato appena la pagina lo mostra.
+  function notice(){
+    if (!UPD || !UPD.notice || document.hidden) return;
+    var v = UPD.notice;
+    UPD.notice = '';
+    try { if (window.app && window.app.noticeShown) window.app.noticeShown(v); } catch (x) {}
+    el('updNoteText').textContent = t('update_notice_text', v);
+    el('updNote').hidden = false;
+  }
+  window.updateChanged = function(s){ UPD = s; paint(); notice(); };
+  el('updCheck').onclick = function(){
+    if (!window.app || !window.app.checkUpdates || (UPD && UPD.checking)) return;
+    if (UPD){ UPD.checking = true; paint(); }
+    try { window.app.checkUpdates(); } catch (x) {}
+  };
+  el('updGet').onclick = function(){
+    try { if (window.app && window.app.openUpdate) window.app.openUpdate(); } catch (x) {}
+  };
+  el('updNoteGo').onclick = function(){
+    el('updNote').hidden = true;
+    try { if (window.app && window.app.openUpdate) window.app.openUpdate(); } catch (x) {}
+  };
+  el('updNoteLater').onclick = function(){ el('updNote').hidden = true; };
+  [].forEach.call(seg.querySelectorAll('button'), function(b){
+    b.onclick = function(){
+      var on = b.dataset.v === '1';
+      if (UPD) UPD.auto = on;
+      paint();
+      try { if (window.app && window.app.setAutoUpdates) window.app.setAutoUpdates(on); } catch (x) {}
+    };
+  });
+  document.addEventListener('visibilitychange', notice);
+  UPD = read();
+  paint();
+  notice();
 })();
 
 // ---- Lingua: Automatico (segue il telefono), Italiano o English; cambiandola la pagina si ricarica su Dettagli
