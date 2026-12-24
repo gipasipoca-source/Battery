@@ -2,14 +2,20 @@
 
 App Android (10 o successivo) che mostra i valori della batteria. Per pubblicarla su Google Play vedi `RELEASE.md`.
 
-## Novità della 2.8.5
-- Nuovo tema **Dinamico** (Material You): in Dettagli, «Aspetto», scegli Dinamico per usare i colori dello sfondo di Android 12 o successivo. Segue il chiaro o scuro del telefono; sotto Android 12 ripiega sul tema chiaro o scuro di sistema e la scelta dice «Richiede Android 12 o superiore».
-- La scheda Stato non mostra più «Nessuna (a batteria)»: quando non è in carica dice solo «In scarica».
+## Novità della 2.8.6
+- Controllo aggiornamenti più frequente, ogni ora.
+- Ora puoi scaricare e installare gli aggiornamenti direttamente dall'app, senza passare da GitHub.
+- Se rimandi un aggiornamento o le novità, troverai un promemoria in alto nell'app.
+- Al primo avvio dopo un aggiornamento vedrai una finestra con le novità.
+- Nuovo tema **Dinamico** (Material You), dalla 2.8.5: in Dettagli, «Aspetto», scegli Dinamico per usare i colori dello sfondo di Android 12 o successivo. Segue il chiaro o scuro del telefono; sotto Android 12 ripiega sul tema chiaro o scuro di sistema e la scelta dice «Richiede Android 12 o superiore».
+- La scheda Stato non mostra più «Nessuno (a batteria)» (anche questo dalla 2.8.5): quando non è in carica dice solo «In scarica».
 
 ## Aggiornamenti e privacy
-In Dettagli, sezione «Aggiornamenti», si vede la versione installata e si può cercare una versione nuova su GitHub con un tocco («Cerca aggiornamenti»). Il «Controllo automatico» è attivo di default: controlla al massimo una volta al giorno e solo quando apri l'app (mai dal widget né in background); se trova una versione più recente mostra un avviso una sola volta per quella versione, e in Dettagli resta indicato che l'aggiornamento è disponibile. Si può spegnere con l'interruttore; il pulsante manuale funziona anche da spento. Il controllo legge solo la Release più recente di questo repository e non invia nessun dato del telefono.
+In Dettagli, sezione «Aggiornamenti», si vede la versione installata e si può cercare una versione nuova su GitHub con un tocco («Cerca aggiornamenti»). Il «Controllo automatico» è attivo di default: controlla al massimo una volta all'ora (se non riesce riprova dopo 15 minuti) e solo quando apri l'app o ci torni (mai dal widget né in background). Se trova una versione più recente mostra una finestra con le novità di quella versione e i pulsanti «Scarica e installa» e «Più tardi»: con «Più tardi» la finestra non torna per 24 ore (per la stessa versione), ma in alto nell'app resta un promemoria «Installa», e in Dettagli resta indicato che l'aggiornamento è disponibile. Il download parte solo se lo chiedi tu, si vede la percentuale, si può annullare e riprovare; poi Android chiede la conferma dell'installazione (la prima volta anche il permesso di installare app da Battery). Si può spegnere il controllo con l'interruttore; il pulsante manuale funziona anche da spento. Il controllo legge solo la Release più recente di questo repository e non invia nessun dato del telefono.
 
-Niente pubblicità e niente tracciamento. L'unica connessione di rete è il controllo aggiornamenti su GitHub, che si può spegnere in Dettagli.
+Dopo un aggiornamento, al primo avvio, una finestra mostra le novità (chi salta più versioni le vede tutte, dalla più recente). Si segna come letta solo con «Ho capito»; se la chiudi in altro modo resta un promemoria «Leggi» in alto, e in Dettagli il pulsante «Novità di questa versione» la riapre quando vuoi. Le novità delle prossime versioni si scrivono in `app/src/main/java/it/valori/batteria/WhatsNew.java` (vedi `CHECKLIST-RILASCIO.md`).
+
+Niente pubblicità e niente tracciamento. Le uniche connessioni di rete sono il controllo aggiornamenti su GitHub e, quando scegli di installare un aggiornamento, il suo download da GitHub. Il controllo automatico si può spegnere in Dettagli.
 
 ## Compilare su GitHub (anche dal telefono)
 1. Carica in un repository tutto il contenuto di questa cartella, compresa `.github`.

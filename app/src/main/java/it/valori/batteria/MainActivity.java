@@ -82,6 +82,9 @@ public class MainActivity extends Activity implements Runnable {
     @Override
     protected void onCreate(Bundle state) {
         super.onCreate(state);
+        // Aggiornamento scaricato e mai installato di una sessione precedente: si toglie; poi si ascolta lo scaricamento in corso.
+        Installer.cleanup(this);
+        Installer.setListener(installListener);
         serviceArgs = new Shizuku.UserServiceArgs(
                 new ComponentName(getPackageName(), BatteryService.class.getName()))
                 .daemon(false)
@@ -250,19 +253,15 @@ public class MainActivity extends Activity implements Runnable {
                 openLink(DONATE);
             }
 
-            // ---- Aggiornamenti (Dettagli > Aggiornamenti)
+            // ---- Aggiornamenti e novità (Dettagli > Aggiornamenti, finestre e promemoria in alto)
 
-            /** Stato del controllo, in JSON (vedi Updates.state). */
+            /** Stato di aggiornamenti, novità e scaricamento, in JSON (vedi UpdateFlow.stateJson). */
             @JavascriptInterface
             public String getUpdateState() {
-                try {
-                    return Updates.state(MainActivity.this).toString();
-                } catch (JSONException e) {
-                    return "{}";
-                }
+                return Updates.state(MainActivity.this);
             }
 
-            /** Controllo manuale: parte subito, anche con l'automatico spento e senza il limite delle 24 ore. */
+            /** Controllo manuale: parte subito, anche con l'automatico spento e senza i limiti di tempo. */
             @JavascriptInterface
             public void checkUpdates() {
                 runOnUiThread(() -> runUpdateCheck(true));
@@ -273,16 +272,69 @@ public class MainActivity extends Activity implements Runnable {
                 Updates.setAuto(MainActivity.this, on);
             }
 
-            /** Apre il download dell'aggiornamento (indirizzo scelto e controllato da Java, mai dalla pagina). */
+            /** Scarica l'aggiornamento nella cache dell'app (indirizzo scelto e controllato da Java, mai dalla pagina). */
             @JavascriptInterface
-            public void openUpdate() {
-                openLink(Updates.target(MainActivity.this));
+            public void startUpdate() {
+                Installer.start(MainActivity.this, Updates.latest(MainActivity.this), Updates.apkUrl(MainActivity.this),
+                        Updates.apkSize(MainActivity.this));
             }
 
-            /** La pagina ha mostrato l'avviso per questa versione: non si mostra più. */
+            /** Annulla scaricamento o installazione e torna allo stato iniziale. */
+            @JavascriptInterface
+            public void cancelUpdate() {
+                Installer.cancel(MainActivity.this);
+            }
+
+            /** Avvia l'installazione dell'APK già scaricato. */
+            @JavascriptInterface
+            public void installUpdate() {
+                runOnUiThread(() -> Installer.install(MainActivity.this));
+            }
+
+            /** Apre la schermata di Android "Installa app sconosciute" per Battery. */
+            @JavascriptInterface
+            public void openInstallSettings() {
+                runOnUiThread(() -> Installer.openSettings(MainActivity.this));
+            }
+
+            /** Ripiego: la pagina della Release su GitHub (solo se lo scaricamento nell'app fallisce di continuo o manca l'APK). */
+            @JavascriptInterface
+            public void openReleasePage() {
+                openLink(Updates.page(MainActivity.this));
+            }
+
+            /** La pagina ha mostrato (o l'utente ha rimandato) l'avviso per questa versione: per 24 ore non si ripete. */
             @JavascriptInterface
             public void noticeShown(String version) {
                 Updates.noticeShown(MainActivity.this, version == null ? "" : version);
+                pushUpdates();
+            }
+
+            /** La finestra delle novità è stata mostrata: se non verrà letta resta il promemoria. */
+            @JavascriptInterface
+            public void newsShown() {
+                Updates.newsShown(MainActivity.this);
+                pushUpdates();
+            }
+
+            /** "Ho capito": le novità di questa versione risultano lette. */
+            @JavascriptInterface
+            public void newsRead() {
+                Updates.newsRead(MainActivity.this);
+                pushUpdates();
+            }
+
+            /** La × di un promemoria ("news" o "update"): lo nasconde solo finché l'app resta aperta. */
+            @JavascriptInterface
+            public void hideReminder(String kind) {
+                Updates.hide(MainActivity.this, kind == null ? "" : kind);
+                pushUpdates();
+            }
+
+            /** La pagina dice se c'è una finestra aperta: serve al tasto Indietro, che la chiude invece di uscire dall'app. */
+            @JavascriptInterface
+            public void dialogOpen(boolean open) {
+                runOnUiThread(() -> dialogState(open));
             }
 
             /** Opacità dello sfondo del widget, 0–100. */
@@ -361,13 +413,25 @@ public class MainActivity extends Activity implements Runnable {
     @Override
     protected void onResume() {
         super.onResume();
+        resumed = true;
         applyChrome();
         // Dinamico: se nel frattempo sono cambiati sfondo o tema di Android, la pagina rilegge i colori.
         if (Theme.dynamic(this)) web.evaluateJavascript("window.themeChanged && themeChanged()", null);
         LiveService.sync(this);
         web.post(this);
-        // Controllo aggiornamenti automatico: solo qui, all'apertura dell'app (mai dal widget o da servizi), e al massimo ogni 24 ore.
+        // Tornati da "Installa app sconosciute": se il permesso c'è e l'APK è già scaricato si può continuare senza riscaricare.
+        Installer.onResume(this);
+        // Controllo aggiornamenti automatico: solo qui, all'apertura o al ritorno in primo piano (mai dal widget o da servizi),
+        // al massimo uno all'ora (dopo un errore, almeno 15 minuti). La pagina riceve comunque lo stato: i promemoria dipendono da quello.
+        pushUpdates();
         runUpdateCheck(false);
+    }
+
+    @Override
+    protected void onStop() {
+        // L'app esce dal primo piano: alla prossima apertura i promemoria nascosti con la × tornano (non con una rotazione o un cambio di tema).
+        if (!isChangingConfigurations()) Updates.endSession(this);
+        super.onStop();
     }
 
     /** Controllo aggiornamenti in un thread a parte; la pagina riceve lo stato all'inizio e alla fine. */
@@ -377,27 +441,90 @@ public class MainActivity extends Activity implements Runnable {
         final android.content.Context app = getApplicationContext();
         try {
             updater.execute(() -> {
-                UpdateChecker.Release release = null;
+                ReleaseInfo release = null;
                 try {
                     release = UpdateChecker.fetch();
                 } catch (Exception e) {
                     // GitHub non risponde, risposta non valida o limite di richieste: controllo fallito.
                 }
                 Updates.finish(app, release, manual);
-                web.post(this::pushUpdates);
+                pushUpdates();
             });
         } catch (RuntimeException e) {
-            Updates.abort();
+            Updates.abort(app);
         }
     }
 
+    /** Manda alla pagina lo stato completo (aggiornamenti, novità, promemoria, scaricamento). Si può chiamare da qualsiasi thread. */
     private void pushUpdates() {
-        try {
-            web.evaluateJavascript("window.updateChanged && updateChanged(" + Updates.state(this) + ")", null);
-        } catch (JSONException ignored) {
-            // la pagina riprova alla prossima apertura
+        final WebView w = web;
+        if (w == null) return;
+        w.post(() -> w.evaluateJavascript("window.updateChanged && updateChanged(" + Updates.state(this) + ")", null));
+    }
+
+    /** Solo l'avanzamento dello scaricamento: più leggero dello stato completo. */
+    private void pushDownload() {
+        final WebView w = web;
+        if (w == null) return;
+        w.post(() -> w.evaluateJavascript("window.downloadChanged && downloadChanged(" + Installer.json() + ")", null));
+    }
+
+    // ---- Tasto Indietro: con una finestra aperta (novità o aggiornamento) la chiude, altrimenti si comporta come sempre.
+    private volatile boolean dialogOpen;
+    private Object backCallback;
+
+    private void dialogState(boolean open) {
+        dialogOpen = open;
+        if (Build.VERSION.SDK_INT >= 33) {
+            if (open && backCallback == null) backCallback = Back33.register(this);
+            else if (!open && backCallback != null) {
+                Back33.unregister(this, backCallback);
+                backCallback = null;
+            }
         }
     }
+
+    /** La pagina chiude la finestra come se fosse premuto il pulsante "Più tardi" (o "Annulla"): niente è letto, niente è installato. */
+    void backToPage() {
+        web.evaluateJavascript("window.onBack && onBack()", null);
+    }
+
+    @Override
+    @SuppressWarnings("deprecation")
+    public void onBackPressed() {
+        if (dialogOpen) backToPage();
+        else super.onBackPressed();
+    }
+
+    /** Android 13 e successivi: con il gesto "Indietro" predittivo serve registrare il callback solo mentre la finestra è aperta. */
+    private static final class Back33 {
+        static Object register(MainActivity a) {
+            android.window.OnBackInvokedCallback cb = a::backToPage;
+            a.getOnBackInvokedDispatcher().registerOnBackInvokedCallback(android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT, cb);
+            return cb;
+        }
+
+        static void unregister(MainActivity a, Object cb) {
+            a.getOnBackInvokedDispatcher().unregisterOnBackInvokedCallback((android.window.OnBackInvokedCallback) cb);
+        }
+    }
+
+    private final Installer.Listener installListener = new Installer.Listener() {
+        @Override
+        public void changed(boolean full) {
+            if (full) pushUpdates();
+            else pushDownload();
+        }
+
+        @Override
+        public void launch() {
+            // Appena scaricato e controllato l'APK, l'installazione parte da sola se l'app è in primo piano; altrimenti resta "pronto".
+            runOnUiThread(() -> {
+                if (resumed) Installer.install(MainActivity.this);
+            });
+        }
+    };
+    private volatile boolean resumed;
 
     /** Apre un indirizzo nel browser. Se non c'è un browser (o non può aprirlo) non succede niente. */
     private void openLink(String url) {
@@ -479,6 +606,7 @@ public class MainActivity extends Activity implements Runnable {
 
     @Override
     protected void onPause() {
+        resumed = false;
         web.removeCallbacks(this);
         BatteryWidget.updateAll(this);
         BatteryWidget.schedule(this);
@@ -620,6 +748,7 @@ public class MainActivity extends Activity implements Runnable {
         slow.shutdown();
         device.shutdown();
         updater.shutdown();
+        Installer.clearListener(installListener);
         super.onDestroy();
     }
 

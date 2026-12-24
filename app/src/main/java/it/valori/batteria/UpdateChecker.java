@@ -25,39 +25,40 @@ final class UpdateChecker {
     private UpdateChecker() {
     }
 
-    /** L'ultima Release: versione, indirizzo da aprire per scaricarla e data di pubblicazione. */
-    static final class Release {
-        final String version, target, published;
-
-        Release(String version, String target, String published) {
-            this.version = version;
-            this.target = target;
-            this.published = published;
-        }
-    }
+    /** Quanto testo delle note si tiene (campo body): bastano poche migliaia di caratteri, il resto non si mostra. */
+    private static final int MAX_NOTES = 8000;
 
     /**
-     * Legge tag_name, html_url, published_at e gli assets dell'ultima Release.
+     * Legge tag_name, html_url, published_at, body e gli assets dell'ultima Release.
      * Se GitHub non risponde, risponde con un errore (anche il limite di richieste) o la risposta è vuota o non valida,
      * lancia un'eccezione: chi chiama la tratta come "controllo fallito".
      */
-    static Release fetch() throws IOException, JSONException {
+    static ReleaseInfo fetch() throws IOException, JSONException {
         JSONObject o = new JSONObject(get(API, true));
         String version = UpdateRules.clean(o.optString("tag_name", ""));
         if (version == null) throw new IOException("tag_name non valido");
         List<String> apks = new ArrayList<>();
+        List<Long> sizes = new ArrayList<>();
         JSONArray assets = o.optJSONArray("assets");
         if (assets != null) {
             for (int i = 0; i < assets.length(); i++) {
                 JSONObject a = assets.optJSONObject(i);
                 if (a != null && a.optString("name", "").toLowerCase(Locale.ROOT).endsWith(".apk")) {
                     apks.add(a.optString("browser_download_url", ""));
+                    sizes.add(a.optLong("size", 0));
                 }
             }
         }
         String published = o.optString("published_at", "");
         if (published.length() > 40) published = "";
-        return new Release(version, UpdateRules.downloadTarget(apks, o.optString("html_url", "")), published);
+        String html = o.optString("html_url", "");
+        String target = UpdateRules.downloadTarget(apks, html);
+        long size = 0;
+        for (int i = 0; i < apks.size(); i++) if (apks.get(i).equals(target)) size = sizes.get(i);
+        String notes = o.isNull("body") ? "" : o.optString("body", "");
+        if (notes.length() > MAX_NOTES) notes = notes.substring(0, MAX_NOTES);
+        return new ReleaseInfo(version, target, UpdateRules.isReleasePage(html) ? html : UpdateRules.RELEASES_PAGE,
+                published, notes, size);
     }
 
     private static String get(String address, boolean mayRedirect) throws IOException {

@@ -1,10 +1,13 @@
 # Pubblicare Batteria su Google Play
 
-Versione del progetto: 2.8.5 (versionCode 28). In questo progetto non c'è nessuna chiave né password.
+Versione del progetto: 2.8.6 (versionCode 29). In questo progetto non c'è nessuna chiave né password.
 
-## Novità della 2.8.5
-- Nuovo tema **Dinamico** (Material You), in Dettagli → Aspetto: usa i colori di Android 12 o successivo (`system_accent1/2` e `system_neutral1/2`) e segue il chiaro o scuro del telefono; sotto Android 12 ripiega sul chiaro o scuro di sistema. Il widget con questo tema segue il chiaro o scuro di Android.
-- Corretta la riga di stato: a batteria si legge solo «In scarica» (in inglese «Discharging»), senza «Nessuna (a batteria)».
+## Novità della 2.8.6
+- Controllo aggiornamenti ogni ora (solo quando si apre l'app o si torna in primo piano; 15 minuti per riprovare dopo un errore).
+- Download e installazione degli aggiornamenti dentro l'app, senza passare da GitHub: percentuale, «Annulla» e «Riprova», APK nella cache interna, installazione con il programma di installazione di Android (permesso `REQUEST_INSTALL_PACKAGES`, `ApkProvider` per condividere il file).
+- Promemoria in alto nell'app per l'aggiornamento rimandato e per le novità non lette.
+- Finestra con le novità al primo avvio dopo un aggiornamento: i testi si scrivono in `WhatsNew.java` (un blocco per versione, italiano e inglese).
+- Dalla 2.8.5: tema **Dinamico** (Material You) in Dettagli → Aspetto; riga di stato corretta («In scarica» a batteria, senza «Nessuno (a batteria)»).
 
 ## 1. Aprire il progetto
 - Android Studio recente (Ladybug o successivo). Il JDK 17 è incluso e l'SDK Platform 34 lo propone da solo.
@@ -31,9 +34,10 @@ keytool -genkeypair -v -keystore chiave-di-caricamento.jks -alias batteria -keya
 2. **`QUERY_ALL_PACKAGES`** (nomi e icone delle app in Consumi): Google Play richiede una dichiarazione in Play Console con la giustificazione; può essere rifiutata.
 3. **Servizio in primo piano di tipo `specialUse`** (widget in tempo reale): va compilata la dichiarazione dei servizi in primo piano, con la spiegazione.
 4. **Permessi `BLUETOOTH_CONNECT` e `POST_NOTIFICATIONS`**: spiegali nella scheda dell'app.
-5. **Informativa sulla privacy** (serve un indirizzo web) e modulo **Sicurezza dei dati**: l'app non ha il permesso Internet e non invia dati, tutto resta sul telefono.
-6. **Shizuku**: il limite di carica Samsung e i cicli di carica funzionano solo con Shizuku avviato. Scrivilo nella descrizione.
-7. **Materiali della scheda**: icona 512×512 PNG, immagine di presentazione 1024×500, screenshot del telefono, categoria e classificazione dei contenuti.
+5. **Informativa sulla privacy** (serve un indirizzo web) e modulo **Sicurezza dei dati**: l'app ha il permesso Internet solo per il controllo degli aggiornamenti e per scaricare l'aggiornamento da GitHub; non invia dati del telefono, niente pubblicità né tracciamento.
+6. **Aggiornamento dall'app e `REQUEST_INSTALL_PACKAGES`**: Google Play limita questo permesso e non vuole che un'app si aggiorni da fuori dal negozio. Per la versione su Play vanno tolti il permesso, `ApkProvider` e il download dell'APK (resterebbe il solo avviso di aggiornamento); la versione su GitHub può tenerli.
+7. **Shizuku**: il limite di carica Samsung e i cicli di carica funzionano solo con Shizuku avviato. Scrivilo nella descrizione.
+8. **Materiali della scheda**: icona 512×512 PNG, immagine di presentazione 1024×500, screenshot del telefono, categoria e classificazione dei contenuti.
 
 ## Compilazione su GitHub
 `.github/workflows/apk.yml` compila debug, release e bundle a ogni push. I segreti opzionali `KEYSTORE_B64` e `KEYSTORE_PASSWORD` danno la firma fissa alle compilazioni di prova.

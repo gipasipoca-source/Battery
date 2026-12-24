@@ -72,6 +72,29 @@ final class UpdateRules {
     }
 
     /**
+     * Indirizzi ammessi durante lo scaricamento dell'APK: GitHub e la sua rete di distribuzione dei file (githubusercontent.com).
+     * GitHub rimanda l'APK di una Release dal suo indirizzo a uno di questi: tutto il resto si rifiuta.
+     */
+    static boolean isDownloadRedirect(String url) {
+        if (url == null || url.length() > 4000) return false;
+        try {
+            URI u = new URI(url);
+            if (!"https".equalsIgnoreCase(u.getScheme()) || u.getUserInfo() != null || u.getPort() != -1) return false;
+            String h = u.getHost();
+            if (h == null) return false;
+            h = h.toLowerCase(Locale.ROOT);
+            return h.equals("github.com") || h.equals("githubusercontent.com") || h.endsWith(".githubusercontent.com");
+        } catch (URISyntaxException e) {
+            return false;
+        }
+    }
+
+    /** Per il primo indirizzo dello scaricamento: stesse regole del controllo (repository e file .apk di questa app). */
+    static boolean isAllowedDownloadStep(String url, boolean first) {
+        return first ? isApkDownload(url) : isDownloadRedirect(url);
+    }
+
+    /**
      * Cosa aprire per scaricare: l'APK della Release, ma solo se ce n'è uno solo e il suo indirizzo è davvero
      * di questo repository su GitHub; altrimenti la pagina della Release (html_url); altrimenti l'elenco delle Release.
      */

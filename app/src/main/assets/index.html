@@ -134,18 +134,50 @@ nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stro
 #updStatus.acc{color:var(--accent)}
 #updStatus.bad{color:var(--low)}
 #updLast{margin-top:4px;color:var(--muted);font-size:13px}
-/* Avviso di aggiornamento: una sola volta per versione, sopra la barra in basso */
-#updNote{position:fixed;left:14px;right:14px;bottom:98px;z-index:5;padding:16px 18px;border-radius:24px;background:var(--glass);-webkit-backdrop-filter:blur(22px) saturate(1.8);backdrop-filter:blur(22px) saturate(1.8);box-shadow:inset 0 0 0 1px var(--edge),0 8px 28px rgba(0,0,0,.25)}
-#updNote[hidden]{display:none}
-#updNote b{display:block;font-size:15px}
-#updNote span{display:block;margin-top:3px;color:var(--muted);font-size:14px}
+/* Promemoria in alto (novità non lette, aggiornamento rimandato): card come le altre, sopra il contenuto delle schede */
+#remind{display:block}
+.rem{display:flex;align-items:center;gap:6px;min-height:60px;margin-bottom:12px;padding:6px 6px 6px 18px;border-radius:24px;background:var(--card);box-shadow:inset 0 0 0 1px var(--edge),0 2px 12px rgba(0,0,0,.04);overflow:hidden}
+.rem .rt{flex:1;min-width:0;color:var(--text);font-size:14px;font-weight:600;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.rem .ra{flex:none;min-width:76px;height:44px;padding:0 16px;border:0;border-radius:22px;background:var(--accent);color:#fff;font:700 14px system-ui,sans-serif}
+.rem .rx{flex:none;display:flex;align-items:center;justify-content:center;width:48px;height:48px;border:0;border-radius:24px;background:none;color:var(--muted)}
+.rem .rx svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round}
+.rem .rx:active,.rem .ra:active{opacity:.6}
+/* Finestre (novità e aggiornamento): scheda al centro, scorrevole se il testo è lungo, stessi colori del tema */
+.ov{position:fixed;top:0;right:0;bottom:0;left:0;z-index:20;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(0,0,0,.5)}
+.ov[hidden]{display:none}
+.dlg{display:flex;flex-direction:column;width:100%;max-width:420px;max-height:min(82vh,680px);padding:22px;border-radius:28px;background:var(--card);box-shadow:inset 0 0 0 1px var(--edge),0 12px 40px rgba(0,0,0,.35)}
+.dlg:focus{outline:none}
+.dlg h3{flex:none;margin-bottom:10px;color:var(--text);font-size:18px;font-weight:700;line-height:1.3}
+.dbody{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+.dbody ul{margin:0 0 4px;padding-left:20px}
+.dbody li{margin-bottom:8px;color:var(--label);font-size:15px;line-height:1.5}
+.dbody h4{margin:14px 0 6px;color:var(--text);font-size:15px;font-weight:700}
+.dbody h4:first-child{margin-top:0}
+.dbody p{color:var(--label);font-size:15px;line-height:1.5}
+.dbody .notes{margin-top:12px;color:var(--muted);font-size:14px;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere}
+.dbody .notes:empty{display:none}
+.dbody .msg2{margin-top:2px;color:var(--label);font-size:15px;line-height:1.5}
+.dbody .msg2.bad{color:var(--low)}
+.dbody .msg2:empty{display:none}
+.dlt{height:14px;margin:14px 0 8px;border-radius:7px;background:var(--track);overflow:hidden}
+.dlt i{display:block;height:100%;width:0;border-radius:7px;background:var(--accent);transition:width .15s}
+.dlt[hidden],#dlTxt[hidden]{display:none}
+#dlTxt{color:var(--label);font-size:15px;font-weight:600}
+.dlg .nbtns{flex:none;margin-top:16px}
+.dlg .nbtns button{height:48px;border-radius:24px;font-size:15px}
+.dlg .nbtns button[hidden]{display:none}
+.dlg .lnk{flex:none;display:block;width:100%;margin-top:12px;padding:12px 8px;border:0;border-radius:20px;background:none;color:var(--accent);font:700 14px system-ui,sans-serif;text-align:center}
+.dlg .lnk[hidden]{display:none}
+.btn.sec{background:var(--track);color:var(--text)}
 .nbtns{display:flex;gap:10px;margin-top:12px}
 .nbtns button{flex:1;height:42px;border:0;border-radius:21px;background:var(--accent);color:#fff;font:700 14px system-ui,sans-serif}
 .nbtns button.alt{background:var(--track);color:var(--text)}
+@media (prefers-reduced-motion:reduce){.dlt i{transition:none}}
 </style>
 </head>
 <body>
 <header id="hdr"><h1 id="title" data-i18n="battery">Batteria</h1><div id="bar" data-i18n="battery">Batteria</div></header>
+<div id="remind"></div>
 
 <section class="on" id="t-stato">
   <div class="card pad">
@@ -235,13 +267,14 @@ nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stro
     <div class="row" style="padding:0;border:0"><span id="updVer"></span></div>
     <div id="updStatus" role="status" aria-live="polite" hidden></div>
     <div id="updLast"></div>
-    <button class="btn" id="updGet" hidden data-i18n="download_update">Scarica aggiornamento</button>
+    <button class="btn" id="updGet" hidden data-i18n="install">Installa</button>
     <button class="btn" id="updCheck" data-i18n="check_for_updates">Cerca aggiornamenti</button>
+    <button class="btn sec" id="newsBtn" hidden data-i18n="news_this_version">Novità di questa versione</button>
     <div class="row" style="padding:0;border:0;margin-top:18px"><span data-i18n="automatic_check">Controllo automatico</span></div>
     <div class="seg full" id="updSeg" style="margin-top:10px">
       <button data-v="1" data-i18n="on">Attivo</button><button data-v="0" data-i18n="off">Spento</button>
     </div>
-    <p data-i18n="checks_github_once_a_day_no_tracking">Controlla GitHub una volta al giorno. Nessun tracciamento.</p>
+    <p data-i18n="checks_github_every_hour_no_tracking">Controlla GitHub ogni ora. Nessun tracciamento.</p>
   </div>
 </section>
 
@@ -252,10 +285,26 @@ nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stro
   <button data-tab="telefono" data-title="Telefono" data-i18n-data-title="phone"><svg viewBox="0 0 24 24"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/></svg><span data-i18n="phone">Telefono</span></button>
   <button data-tab="dettagli" data-title="Dettagli" data-i18n-data-title="details"><svg viewBox="0 0 24 24"><path d="M9 7h11M9 12h11M9 17h11M4 7h.01M4 12h.01M4 17h.01"/></svg><span data-i18n="details">Dettagli</span></button>
 </nav>
-<div id="updNote" role="alert" hidden>
-  <b data-i18n="update_notice_title">Aggiornamento disponibile</b>
-  <span id="updNoteText"></span>
-  <div class="nbtns"><button id="updNoteGo" data-i18n="download">Scarica</button><button class="alt" id="updNoteLater" data-i18n="later">Più tardi</button></div>
+<div class="ov" id="newsDlg" hidden>
+  <div class="dlg" role="dialog" aria-modal="true" aria-labelledby="newsT" tabindex="-1">
+    <h3 id="newsT"></h3>
+    <div class="dbody" id="newsBody"></div>
+    <div class="nbtns"><button id="newsOk" data-i18n="got_it">Ho capito</button></div>
+  </div>
+</div>
+<div class="ov" id="updDlg" hidden>
+  <div class="dlg" role="dialog" aria-modal="true" aria-labelledby="updT" tabindex="-1">
+    <h3 id="updT"></h3>
+    <div class="dbody" id="updBody">
+      <p id="updSub"></p>
+      <div class="dlt" id="dlBar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" hidden><i id="dlFill"></i></div>
+      <div id="dlTxt" hidden></div>
+      <div class="msg2" id="updMsg" aria-live="polite"></div>
+      <div class="notes" id="updNotes"></div>
+    </div>
+    <div class="nbtns"><button id="updA" hidden></button><button class="alt" id="updB" hidden></button></div>
+    <button class="lnk" id="updRel" hidden data-i18n="open_release_page">Apri la pagina della Release</button>
+  </div>
 </div>
 <script src="i18n.js"></script>
 <script>
@@ -974,13 +1023,20 @@ el('donateBtn').onclick = function(){
   try { if (window.app && window.app.openDonate) window.app.openDonate(); } catch (x) {}
 };
 
-// ---- Aggiornamenti: stato e azioni passano da Java (UpdateChecker, Updates); qui solo la presentazione
+// ---- Aggiornamenti e novità: stato e azioni passano da Java (UpdateFlow, Installer); qui solo la presentazione.
+// Due finestre (novità, aggiornamento) e, in alto sopra le schede, due promemoria (novità non lette, aggiornamento rimandato).
 (function(){
-  var UPD = null, seg = el('updSeg');
+  var UPD = null, seg = el('updSeg'), box = el('remind'), open = {news: false, upd: false}, lastFocus = null, lastDl = 'idle';
+  var calm = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+  function call(name){
+    try { if (window.app && window.app[name]) return window.app[name].apply(window.app, [].slice.call(arguments, 1)); } catch (x) {}
+  }
   function read(){
     try { if (window.app && window.app.getUpdateState) return JSON.parse(window.app.getUpdateState()); } catch (x) {}
     return null;
   }
+
+  // ---- Dettagli > Aggiornamenti
   function paint(){
     if (!UPD) return;
     el('updVer').textContent = t('current_version', UPD.version);
@@ -993,47 +1049,259 @@ el('donateBtn').onclick = function(){
     el('updStatus').className = cls;
     el('updStatus').hidden = !txt;
     el('updLast').textContent = t('last_checked', UPD.checked ? day(UPD.checked) : t('never'));
-    // Il download c'è solo se esiste una versione più recente; durante un controllo il pulsante non si può ripremere.
-    el('updGet').hidden = UPD.status !== 'available';
+    // "Installa" c'è solo se esiste una versione più recente; durante un controllo il pulsante non si può ripremere.
+    el('updGet').hidden = !UPD.available;
     el('updCheck').disabled = !!UPD.checking;
     el('updCheck').textContent = t(UPD.checking ? 'checking' : 'check_for_updates');
+    el('newsBtn').hidden = !(UPD.news && UPD.news.has);
     [].forEach.call(seg.querySelectorAll('button'), function(b){ b.classList.toggle('on', (b.dataset.v === '1') === !!UPD.auto); });
   }
-  // Avviso discreto, una sola volta per versione: Java lo segna come mostrato appena la pagina lo mostra.
-  function notice(){
+
+  // ---- Finestre
+  function setInert(on){
+    var list = [el('remind'), el('hdr')].concat([].slice.call(document.querySelectorAll('section, nav')));
+    list.forEach(function(n){ if (on) n.setAttribute('inert', ''); else n.removeAttribute('inert'); });
+  }
+  function changed(){
+    var any = open.news || open.upd;
+    setInert(any);
+    call('dialogOpen', any);
+    syncRemind();
+  }
+  function show(id, k){
+    lastFocus = document.activeElement;
+    el(id).hidden = false;
+    open[k] = true;
+    changed();
+    // Il fuoco va alla finestra stessa (il lettore schermo ne legge il titolo); i pulsanti restano raggiungibili con Tab.
+    var d = el(id).querySelector('.dlg');
+    if (d) d.focus();
+  }
+  function hide(id, k){
+    el(id).hidden = true;
+    open[k] = false;
+    changed();
+    if (lastFocus && lastFocus.focus && document.contains(lastFocus)){ try { lastFocus.focus(); } catch (x) {} }
+  }
+
+  // Novità: le non lette dalla più recente; se sono tutte lette, quelle della versione installata.
+  function openNews(){
+    if (!UPD || !UPD.news || !(UPD.news.items || []).length || open.news) return;
+    var items = UPD.news.items, body = el('newsBody');
+    body.textContent = '';
+    el('newsT').textContent = t('news_title', items[0].v);
+    items.forEach(function(it, i){
+      if (i > 0){ var h = document.createElement('h4'); h.textContent = t('news_title', it.v); body.appendChild(h); }
+      var ul = document.createElement('ul');
+      it.t.forEach(function(line){ var li = document.createElement('li'); li.textContent = line; ul.appendChild(li); });
+      body.appendChild(ul);
+    });
+    body.scrollTop = 0;
+    // Aperta = mostrata: se si chiude senza "Ho capito" restano le novità non lette e il promemoria.
+    if (UPD.news.unread){ UPD.news.due = false; call('newsShown'); }
+    show('newsDlg', 'news');
+  }
+  function closeNews(){ if (open.news) hide('newsDlg', 'news'); }
+  el('newsOk').onclick = function(){
+    if (UPD && UPD.news){ UPD.news.unread = false; UPD.remind.news = false; }
+    call('newsRead');
+    closeNews();
+  };
+
+  // Aggiornamento: note, avanzamento, errori; i pulsanti cambiano con lo stato dello scaricamento.
+  function errText(k){
+    var m = {network: 'dl_err_network', space: 'dl_err_space', rate: 'dl_err_rate', missing: 'dl_err_missing', corrupt: 'dl_err_corrupt', old: 'dl_err_old', signature: 'dl_err_signature'};
+    return t(m[k] || 'dl_err_other');
+  }
+  function setBtn(b, spec){
+    b.hidden = !spec;
+    if (spec){ b.textContent = t(spec[0]); b.dataset.act = spec[1]; }
+  }
+  function paintProgress(){
+    var p = (UPD && UPD.dl && UPD.dl.pct) || 0;
+    el('dlFill').style.width = p + '%';
+    el('dlBar').setAttribute('aria-valuenow', p);
+    el('dlTxt').textContent = t('downloading_pct', p);
+  }
+  function renderUpd(){
+    if (!UPD) return;
+    var D = UPD.dl || {s: 'idle', pct: 0}, s = D.s;
+    var title = t('update_notice_title'), sub = t('update_notice_text', UPD.latest), notes = UPD.notes || '', msg = '', bad = false, prog = false, rel = false, a = null, b = null;
+    if (s === 'downloading'){ notes = ''; prog = true; b = ['cancel', 'cancel']; }
+    else if (s === 'ready'){ notes = ''; msg = t('download_done'); a = ['install', 'install']; b = ['later', 'later']; }
+    else if (s === 'perm'){ title = t('permission_needed'); sub = ''; notes = ''; msg = t('permission_text'); a = ['open_settings', 'settings']; b = ['cancel', 'cancel']; }
+    else if (s === 'error'){
+      title = t('download_failed'); sub = ''; notes = ''; msg = errText(D.err); bad = true;
+      a = ['retry', 'start']; b = ['close', 'close'];
+      rel = (D.fails || 0) >= 2 || D.err === 'missing';
+    } else if (UPD.apk){ a = ['download_and_install', 'start']; b = ['later', 'later']; }
+    else { msg = errText('missing'); bad = true; rel = true; b = ['later', 'later']; }
+    el('updT').textContent = title;
+    el('updSub').textContent = sub;
+    el('updSub').hidden = !sub;
+    el('updNotes').textContent = notes;
+    el('updMsg').textContent = msg;
+    el('updMsg').className = 'msg2' + (bad ? ' bad' : '');
+    el('dlBar').hidden = el('dlTxt').hidden = !prog;
+    if (prog) paintProgress();
+    setBtn(el('updA'), a);
+    setBtn(el('updB'), b);
+    el('updRel').hidden = !rel;
+    el('updBody').scrollTop = 0;
+  }
+  function openUpd(){
+    if (!UPD || open.upd) return;
+    renderUpd();
+    show('updDlg', 'upd');
+  }
+  function closeUpd(){ if (open.upd) hide('updDlg', 'upd'); }
+  function setDl(d){ UPD.dl = d; }
+  function act(name){
+    if (name === 'start'){
+      setDl({s: 'downloading', pct: 0, err: '', fails: UPD.dl ? UPD.dl.fails : 0});
+      renderUpd();
+      call('startUpdate');
+    } else if (name === 'install') call('installUpdate');
+    else if (name === 'settings') call('openInstallSettings');
+    else if (name === 'cancel' || name === 'close'){
+      setDl({s: 'idle', pct: 0, err: '', fails: UPD.dl ? UPD.dl.fails : 0});
+      call('cancelUpdate');
+      closeUpd();
+    } else if (name === 'later') closeUpd();
+  }
+  el('updA').onclick = function(){ act(this.dataset.act); };
+  el('updB').onclick = function(){ act(this.dataset.act); };
+  el('updRel').onclick = function(){ call('openReleasePage'); };
+  // Tasto Indietro (Java) o Esc: chiude la finestra come il suo pulsante secondario; le novità restano non lette.
+  window.onBack = function(){
+    if (open.upd){ act(el('updB').hidden ? 'later' : el('updB').dataset.act); return true; }
+    if (open.news){ closeNews(); return true; }
+    return false;
+  };
+  document.addEventListener('keydown', function(e){ if (e.key === 'Escape' && (open.upd || open.news)){ e.preventDefault(); window.onBack(); } });
+
+  // ---- Promemoria in alto: prima novità, poi aggiornamento; la × li nasconde solo finché l'app resta aperta.
+  function remText(k){
+    return k === 'news' ? t('reminder_news', UPD.news.v) : t('reminder_update', UPD.latest);
+  }
+  function makeRem(k){
+    var n = document.createElement('div');
+    n.className = 'rem';
+    n.dataset.k = k;
+    n.setAttribute('role', 'group');
+    var tx = document.createElement('span'); tx.className = 'rt';
+    var go = document.createElement('button'); go.className = 'ra'; go.type = 'button';
+    go.textContent = t(k === 'news' ? 'read' : 'install');
+    var x = document.createElement('button'); x.className = 'rx'; x.type = 'button';
+    x.setAttribute('aria-label', t('hide_reminder'));
+    x.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+    go.onclick = function(){ if (k === 'news') openNews(); else openUpd(); };
+    x.onclick = function(){
+      call('hideReminder', k);
+      if (UPD && UPD.remind) UPD.remind[k] = false;
+      syncRemind();
+    };
+    n.appendChild(tx); n.appendChild(go); n.appendChild(x);
+    return n;
+  }
+  function frames(h, on){
+    var z = {height: '0px', minHeight: '0px', paddingTop: '0px', paddingBottom: '0px', marginBottom: '0px', opacity: 0, transform: 'translateY(-8px)'};
+    var f = {height: h + 'px', minHeight: h + 'px', paddingTop: '6px', paddingBottom: '6px', marginBottom: '12px', opacity: 1, transform: 'none'};
+    return on ? [z, f] : [f, z];
+  }
+  function enter(n){
+    if (calm || !n.animate) return;
+    n.animate(frames(n.offsetHeight, true), {duration: 220, easing: 'ease-out'});
+  }
+  function leave(n){
+    n.dataset.leaving = '1';
+    n.setAttribute('inert', '');
+    if (calm || !n.animate){ n.remove(); return; }
+    var an = n.animate(frames(n.offsetHeight, false), {duration: 180, easing: 'ease-in', fill: 'forwards'});
+    an.onfinish = function(){ n.remove(); };
+  }
+  function syncRemind(){
+    var want = [];
+    if (UPD && UPD.remind){
+      if (UPD.remind.news && UPD.news && (UPD.news.items || []).length && !open.news) want.push('news');
+      if (UPD.remind.update && UPD.latest && !open.upd) want.push('update');
+    }
+    [].slice.call(box.children).forEach(function(n){ if (!n.dataset.leaving && want.indexOf(n.dataset.k) < 0) leave(n); });
+    want.forEach(function(k){
+      var n = box.querySelector('.rem[data-k="' + k + '"]:not([data-leaving])');
+      if (!n){
+        n = makeRem(k);
+        var after = k === 'news' ? box.firstChild : null;
+        box.insertBefore(n, after);
+        n.querySelector('.rt').textContent = remText(k);
+        enter(n);
+      }
+      var txt = remText(k), tx = n.querySelector('.rt'), go = n.querySelector('.ra');
+      if (tx.textContent !== txt) tx.textContent = txt;
+      n.setAttribute('aria-label', txt);
+      go.setAttribute('aria-label', t(k === 'news' ? 'read' : 'install') + ': ' + txt);
+    });
+  }
+
+  // ---- Quando aprire da sole le finestre: prima le novità; se ce n'è una aperta l'aggiornamento lascia il posto al promemoria.
+  function maybeNews(){
+    if (UPD && UPD.news && UPD.news.due && !document.hidden && !open.news) openNews();
+  }
+  function maybeNotice(){
     if (!UPD || !UPD.notice || document.hidden) return;
     var v = UPD.notice;
     UPD.notice = '';
-    try { if (window.app && window.app.noticeShown) window.app.noticeShown(v); } catch (x) {}
-    el('updNoteText').textContent = t('update_notice_text', v);
-    el('updNote').hidden = false;
+    // Mostrato = come "Più tardi": per 24 ore niente finestra per questa versione, e il promemoria compare appena si chiude.
+    call('noticeShown', v);
+    if (open.news || open.upd) return;
+    openUpd();
   }
-  window.updateChanged = function(s){ UPD = s; paint(); notice(); };
+  // Scaricamento attivo (anche dopo che la schermata è stata ricreata): si riapre la finestra al posto giusto.
+  function maybeDl(first){
+    var s = UPD && UPD.dl ? UPD.dl.s : 'idle';
+    var into = s !== lastDl && (s === 'perm' || s === 'ready' || s === 'error' || s === 'downloading');
+    if (!open.upd && !open.news && s !== 'idle' && (first || into)) openUpd();
+    lastDl = s;
+  }
+  window.updateChanged = function(s, first){
+    var had = open.upd;
+    UPD = s;
+    paint();
+    if (had) renderUpd();
+    syncRemind();
+    maybeNews();
+    maybeNotice();
+    maybeDl(!!first);
+  };
+  // Solo la percentuale: non si ridisegna tutta la finestra.
+  window.downloadChanged = function(d){
+    if (!UPD) return;
+    var prev = UPD.dl ? UPD.dl.s : 'idle';
+    UPD.dl = d;
+    if (open.upd && d.s === 'downloading' && prev === 'downloading') paintProgress();
+    else {
+      if (open.upd) renderUpd();
+      maybeDl(false);
+    }
+  };
   el('updCheck').onclick = function(){
     if (!window.app || !window.app.checkUpdates || (UPD && UPD.checking)) return;
     if (UPD){ UPD.checking = true; paint(); }
-    try { window.app.checkUpdates(); } catch (x) {}
+    call('checkUpdates');
   };
-  el('updGet').onclick = function(){
-    try { if (window.app && window.app.openUpdate) window.app.openUpdate(); } catch (x) {}
-  };
-  el('updNoteGo').onclick = function(){
-    el('updNote').hidden = true;
-    try { if (window.app && window.app.openUpdate) window.app.openUpdate(); } catch (x) {}
-  };
-  el('updNoteLater').onclick = function(){ el('updNote').hidden = true; };
+  el('updGet').onclick = openUpd;
+  el('newsBtn').onclick = openNews;
   [].forEach.call(seg.querySelectorAll('button'), function(b){
     b.onclick = function(){
       var on = b.dataset.v === '1';
       if (UPD) UPD.auto = on;
       paint();
-      try { if (window.app && window.app.setAutoUpdates) window.app.setAutoUpdates(on); } catch (x) {}
+      call('setAutoUpdates', on);
     };
   });
-  document.addEventListener('visibilitychange', notice);
-  UPD = read();
-  paint();
-  notice();
+  document.addEventListener('visibilitychange', function(){ maybeNews(); maybeNotice(); });
+  var first = read();
+  if (first) window.updateChanged(first, true);
 })();
 
 // ---- Lingua: Automatico (segue il telefono), Italiano o English; cambiandola la pagina si ricarica su Dettagli

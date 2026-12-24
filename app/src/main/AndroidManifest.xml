@@ -10,8 +10,10 @@
     <uses-permission android:name="android.permission.BLUETOOTH" android:maxSdkVersion="30" />
     <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
-    <!-- Solo per il controllo aggiornamenti (una richiesta a GitHub, che si può spegnere in Dettagli) -->
+    <!-- Controllo aggiornamenti (una richiesta a GitHub ogni ora, che si può spegnere in Dettagli) e scaricamento dell'aggiornamento -->
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Installare l'aggiornamento scaricato dall'app: Android chiede comunque di permetterlo a Battery in "Installa app sconosciute" -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
 
     <!-- Nome e icona delle app nella scheda Consumi: restano visibili le app con icona nel launcher -->
     <queries>
@@ -34,6 +36,12 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+        <!-- Passa l'APK scaricato all'installatore di Android, solo in lettura e solo a lui (vedi ApkProvider) -->
+        <provider
+            android:name=".ApkProvider"
+            android:authorities="${applicationId}.apk"
+            android:exported="false"
+            android:grantUriPermissions="true" />
         <provider
             android:name="rikka.shizuku.ShizukuProvider"
             android:authorities="${applicationId}.shizuku"
