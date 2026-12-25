@@ -12,7 +12,7 @@
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <!-- Controllo aggiornamenti (una richiesta a GitHub ogni ora, che si può spegnere in Dettagli) e scaricamento dell'aggiornamento -->
     <uses-permission android:name="android.permission.INTERNET" />
-    <!-- Installare l'aggiornamento scaricato dall'app: Android chiede comunque di permetterlo a Battery in "Installa app sconosciute" -->
+    <!-- Installare l'aggiornamento scaricato dall'app: Android chiede comunque di permetterlo a Voltly in "Installa app sconosciute" -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
 
     <!-- Nome e icona delle app nella scheda Consumi: restano visibili le app con icona nel launcher -->
@@ -28,8 +28,10 @@
         android:icon="@mipmap/ic_launcher"
         android:roundIcon="@mipmap/ic_launcher"
         android:theme="@style/AppTheme">
+        <!-- uiMode: se il tema di Android cambia (chiaro/scuro) l'app non si riavvia, così non perde scheda, periodo del grafico e dati: onConfigurationChanged aggiorna i colori. -->
         <activity
             android:name=".MainActivity"
+            android:configChanges="uiMode"
             android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />

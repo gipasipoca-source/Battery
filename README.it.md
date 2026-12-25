@@ -1,8 +1,10 @@
-# Battery
+# Voltly
 
-App Android (10 o successivo) che mostra i valori della batteria. Per pubblicarla su Google Play vedi `RELEASE.md`.
+Voltly è un'app Android (10 o successivo) che mostra i valori della batteria. Per pubblicarla su Google Play vedi `RELEASE.md`.
 
 ## Novità della 2.8.6
+- Voltly è il nuovo nome dell'app.
+- Nuovo tema **Giornale**: carta avorio e inchiostro nero di giorno, carta nera e inchiostro crema di notte. Segue automaticamente il tema del dispositivo.
 - Controllo aggiornamenti più frequente, ogni ora.
 - Ora puoi scaricare e installare gli aggiornamenti direttamente dall'app, senza passare da GitHub.
 - Se rimandi un aggiornamento o le novità, troverai un promemoria in alto nell'app.
@@ -40,13 +42,13 @@ Se `KEYSTORE_B64` manca o è vuoto, il workflow si ferma al passaggio «Prepara 
 Apri la cartella, attendi la sincronizzazione e premi **Run**. Il Gradle wrapper è incluso (`./gradlew`, su Windows `gradlew.bat`).
 
 ## Widget
-Tieni premuto sulla Home, Widget, Batteria. Si ridimensiona a qualsiasi misura: dal quadratino 1×1 al 4×4 cambia da solo la disposizione (piccolo con archi per batteria e temperatura, striscia, quadrato con i valori, versione completa). L'opacità dello sfondo si regola nella scheda Dettagli; la sfocatura è quella di One UI Home. Con «Aggiornamento in tempo reale» (attivo di default) un servizio con una notifica silenziosa tiene il widget aggiornato a ogni variazione; da spento si aggiorna circa una volta al minuto.
+Tieni premuto sulla Home, Widget, Voltly. Si ridimensiona a qualsiasi misura: dal quadratino 1×1 al 4×4 cambia da solo la disposizione (piccolo con archi per batteria e temperatura, striscia, quadrato con i valori, versione completa). L'opacità dello sfondo si regola nella scheda Dettagli; la sfocatura è quella di One UI Home. Con «Aggiornamento in tempo reale» (attivo di default) un servizio con una notifica silenziosa tiene il widget aggiornato a ogni variazione; da spento si aggiorna circa una volta al minuto.
 
 ## Consumi
 La scheda Consumi mostra il grafico del livello (6, 24 o 48 ore; verde quando è collegato al caricatore o il livello sale; si aggiorna dal vivo, con il tempo prima della ricarica e da quanto è staccato) e l'elenco delle app con la percentuale di batteria usata (un tocco su un'app apre le sue «Informazioni applicazione» di Android) dall'ultima carica completa. I dati sono quelli di `dumpsys batterystats`, letti tramite Shizuku.
 
 ## Pagine e tema
-Si passa da una scheda all'altra anche con lo swipe a sinistra e a destra. In Dettagli, «Aspetto» sceglie il tema: automatico (segue Android), chiaro, scuro, Amoled (nero puro, per gli schermi OLED) o Dinamico (i colori dello sfondo di Android 12 o successivo, Material You; segue il chiaro o scuro del telefono e sotto Android 12 ripiega sul chiaro o scuro di sistema); la scelta vale anche per il widget.
+Si passa da una scheda all'altra anche con lo swipe a sinistra e a destra. In Dettagli, «Aspetto» sceglie il tema: automatico (segue Android), chiaro, scuro, Amoled (nero puro, per gli schermi OLED) o Dinamico (i colori dello sfondo di Android 12 o successivo, Material You; segue il chiaro o scuro del telefono e sotto Android 12 ripiega sul chiaro o scuro di sistema) o Giornale (una sola voce, segue il dispositivo: carta avorio e inchiostro nero di giorno, carta nera e inchiostro crema di notte, con titoli in serif, schede a bordo sottile e una doppia riga sotto il titolo; vale solo per l'app). La scelta vale anche per il widget, tranne Dinamico e Giornale: lì il widget segue il chiaro o scuro di Android come in automatico.
 
 Il titolo di ogni scheda è grande e al centro; scorrendo sfuma e si riduce a un titolo piccolo in alto a sinistra, come in Impostazioni di One UI.
 

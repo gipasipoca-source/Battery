@@ -34,11 +34,15 @@ final class WhatsNew {
     static final Entry[] ENTRIES = {
             new Entry(29, "2.8.6",
                     new String[]{
+                            "Voltly è il nuovo nome dell'app.",
+                            "Nuovo tema Giornale: carta avorio e inchiostro nero di giorno, carta nera e inchiostro crema di notte. Segue automaticamente il tema del dispositivo.",
                             "Controllo aggiornamenti più frequente, ogni ora.",
                             "Ora puoi scaricare e installare gli aggiornamenti direttamente dall'app, senza passare da GitHub.",
                             "Se rimandi un aggiornamento o le novità, troverai un promemoria in alto nell'app.",
                             "Al primo avvio dopo un aggiornamento vedrai una finestra con le novità."},
                     new String[]{
+                            "Voltly is the app's new name.",
+                            "New Newspaper theme: ivory paper with black ink by day, black paper with cream ink by night. It automatically follows your device theme.",
                             "More frequent update checks, every hour.",
                             "You can now download and install updates directly in the app, without going to GitHub.",
                             "If you postpone an update or the what's new notes, a reminder will stay at the top of the app.",

@@ -14,7 +14,7 @@
 var I18N = {
   it: {
     // Barra e titoli
-    battery: "Batteria",
+    app_name: "Voltly",
     status: "Stato",
     limit: "Limite",
     usage: "Consumi",
@@ -138,6 +138,7 @@ var I18N = {
     // Scheda Dettagli
     amoled: "Amoled",
     dynamic: "Dinamico",
+    theme_newspaper: "Giornale (segue il dispositivo)",
     requires_android_12_or_higher: "Richiede Android 12 o superiore",
     widget: "Widget",
     appearance: "Aspetto",
@@ -185,7 +186,7 @@ var I18N = {
     download_failed: "Download non riuscito",
     download_done: "Download completato. Tocca Installa per continuare.",
     permission_needed: "Autorizzazione necessaria",
-    permission_text: "Per installare l'aggiornamento dall'app, Android richiede di autorizzare Battery a installare app.",
+    permission_text: "Per installare l'aggiornamento dall'app, Android richiede di autorizzare Voltly a installare app.",
     open_settings: "Apri impostazioni",
     open_release_page: "Apri la pagina della Release",
     release_page_hint: "Se il download nell'app non funziona, puoi prendere l'APK dalla pagina della Release su GitHub.",
@@ -198,13 +199,13 @@ var I18N = {
     dl_err_signature: "La firma dell'aggiornamento non corrisponde a quella dell'app installata.",
     dl_err_other: "Qualcosa è andato storto.",
     support_the_project: "Sostieni il progetto",
-    support_text: "Battery è gratuita, senza pubblicità e senza tracciamento. Se la trovi utile, puoi sostenere lo sviluppo con una piccola donazione.",
+    support_text: "Voltly è gratuita, senza pubblicità e senza tracciamento. Se la trovi utile, puoi sostenere lo sviluppo con una piccola donazione.",
     donate_with_paypal: "Dona con PayPal"
 
   },
   en: {
     // Barra e titoli
-    battery: "Battery",
+    app_name: "Voltly",
     status: "Status",
     limit: "Limit",
     usage: "Usage",
@@ -328,6 +329,7 @@ var I18N = {
     // Scheda Dettagli
     amoled: "Amoled",
     dynamic: "Dynamic",
+    theme_newspaper: "Newspaper (follows device)",
     requires_android_12_or_higher: "Requires Android 12 or higher",
     widget: "Widget",
     appearance: "Appearance",
@@ -375,7 +377,7 @@ var I18N = {
     download_failed: "Download failed",
     download_done: "Download complete. Tap Install to continue.",
     permission_needed: "Permission needed",
-    permission_text: "To install the update from the app, Android requires allowing Battery to install apps.",
+    permission_text: "To install the update from the app, Android requires allowing Voltly to install apps.",
     open_settings: "Open settings",
     open_release_page: "Open the Release page",
     release_page_hint: "If downloading in the app doesn't work, you can get the APK from the Release page on GitHub.",
@@ -388,7 +390,7 @@ var I18N = {
     dl_err_signature: "The update's signature doesn't match the installed app.",
     dl_err_other: "Something went wrong.",
     support_the_project: "Support the project",
-    support_text: "Battery is free, with no ads and no tracking. If you find it useful, you can support development with a small donation.",
+    support_text: "Voltly is free, with no ads and no tracking. If you find it useful, you can support development with a small donation.",
     donate_with_paypal: "Donate with PayPal"
   }
 };

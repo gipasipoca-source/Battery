@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- English. The page texts (HTML) are in assets/i18n.js -->
-    <string name="app_name">Battery</string>
+    <string name="app_name">Voltly</string>
     <string name="battery">Battery</string>
     <string name="fully_charged">Fully charged</string>
     <string name="charging">"Charging\n"</string>

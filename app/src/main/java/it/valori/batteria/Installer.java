@@ -20,7 +20,7 @@ import java.util.concurrent.Executors;
  * Scarica l'aggiornamento (APK della Release) nella cache interna dell'app e avvia l'installazione di Android.
  *
  * Stati: idle (niente), downloading (con la percentuale), ready (scaricato e controllato, si può installare),
- * perm (scaricato, ma Android chiede prima di permettere a Battery di installare app), error (con il tipo di errore:
+ * perm (scaricato, ma Android chiede prima di permettere a Voltly di installare app), error (con il tipo di errore:
  * network, space, rate, missing, corrupt, old, signature, other). Lo stato è in memoria e resta anche se la schermata
  * viene ricreata; se il processo muore il file scaricato si cancella (vedi cleanup) e si ricomincia.
  * Lo scaricamento vero è in ApkDownloader (Java puro, provato a parte).
@@ -274,7 +274,7 @@ final class Installer {
         }
     }
 
-    /** Apre la schermata di Android dove si permette a Battery di installare app. */
+    /** Apre la schermata di Android dove si permette a Voltly di installare app. */
     static void openSettings(Activity a) {
         try {
             a.startActivity(new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:" + a.getPackageName())));

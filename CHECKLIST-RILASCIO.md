@@ -23,13 +23,13 @@ Si spunta in ordine, a ogni versione (qui `X.Y.Z` è la nuova versione, per esem
 - [ ] `.github/workflows/apk.yml` («Batteria Release») non si cambia senza motivo.
 
 ## 5. Test della pagina (Playwright)
-- [ ] Pagina con i quattro temi (chiaro, scuro, Amoled, dinamico con colori di prova chiari e scuri) in italiano e in inglese: zero errori JavaScript, nessuna chiave mancante, nessun testo tagliato, contrasto leggibile.
+- [ ] Pagina con i temi (chiaro, scuro, Amoled, dinamico con colori di prova chiari e scuri, Giornale chiaro e scuro) in italiano e in inglese: zero errori JavaScript, nessuna chiave mancante, nessun testo tagliato, contrasto leggibile.
 - [ ] Riga di stato in tutti gli stati di carica, in italiano e in inglese (a batteria: solo «In scarica» / «Discharging», mai «None»).
 - [ ] Scheda Limite (card PayPal) e Dettagli (Aggiornamenti) in tutti i temi.
 - [ ] Regressione completa: tutti i test passano, nessuno saltato.
 - [ ] Si guardano gli screenshot, non ci si fida solo dei numeri.
 - [ ] Se si tocca la logica Java che non dipende da Android (per esempio `UpdateRules`, `UpdateFlow`, `ReleaseNotes`, `WhatsNew`, `ApkDownloader`, `DynamicColors`): prova con un programma Java a parte, fuori dal repository (`javac` sui soli file puri, con un piccolo server HTTP locale per `ApkDownloader`).
-- [ ] Finestre e promemoria (novità, aggiornamento, download, errori) con i quattro temi, in italiano e in inglese, tastiera e `inert` sulla pagina sotto la finestra, tasto Indietro che chiude la finestra.
+- [ ] Finestre e promemoria (novità, aggiornamento, download, errori) con tutti i temi, in italiano e in inglese, tastiera e `inert` sulla pagina sotto la finestra, tasto Indietro che chiude la finestra.
 
 ## 6. Compilazione su ramo temporaneo
 In locale l'app non si compila. Prima del push su `app-batteria` si verifica su GitHub:

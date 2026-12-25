@@ -1,8 +1,10 @@
-# Pubblicare Batteria su Google Play
+# Pubblicare Voltly su Google Play
 
 Versione del progetto: 2.8.6 (versionCode 29). In questo progetto non c'è nessuna chiave né password.
 
 ## Novità della 2.8.6
+- Nuovo nome visibile dell'app: **Voltly** (launcher, titolo in app, finestre). Restano `applicationId` `it.valori.batteria`, firma, URL del repository, nomi dei workflow e nome dell'APK `Battery-X.Y.Z.apk`: il cambio è solo di facciata e gli aggiornamenti sopra la versione precedente funzionano come prima.
+- Nuovo tema **Giornale** (una sola voce, segue il chiaro o scuro del dispositivo): carta avorio e inchiostro nero, carta nera e inchiostro crema. Il widget non cambia.
 - Controllo aggiornamenti ogni ora (solo quando si apre l'app o si torna in primo piano; 15 minuti per riprovare dopo un errore).
 - Download e installazione degli aggiornamenti dentro l'app, senza passare da GitHub: percentuale, «Annulla» e «Riprova», APK nella cache interna, installazione con il programma di installazione di Android (permesso `REQUEST_INSTALL_PACKAGES`, `ApkProvider` per condividere il file).
 - Promemoria in alto nell'app per l'aggiornamento rimandato e per le novità non lette.

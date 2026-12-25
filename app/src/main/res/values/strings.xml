@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- Italiano: lingua predefinita. I testi della pagina (HTML) sono in assets/i18n.js -->
-    <string name="app_name">Batteria</string>
+    <string name="app_name">Voltly</string>
     <string name="battery">Batteria</string>
     <string name="fully_charged">Carica completa</string>
     <string name="charging">"In carica\n"</string>

@@ -7,6 +7,7 @@ import android.content.IntentFilter;
 import android.content.ServiceConnection;
 import android.content.SharedPreferences;
 import android.content.pm.ApplicationInfo;
+import android.content.res.Configuration;
 import android.content.pm.PackageManager;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
@@ -220,7 +221,7 @@ public class MainActivity extends Activity implements Runnable {
                 runOnUiThread(() -> web.loadUrl(page() + "#dettagli"));
             }
 
-            /** Tema scelto: "auto", "light", "dark", "amoled" o "dynamic". */
+            /** Tema scelto: "auto", "light", "dark", "amoled", "dynamic" o "newspaper" (Giornale). */
             @JavascriptInterface
             public String getTheme() {
                 return Theme.get(MainActivity.this);
@@ -232,6 +233,12 @@ public class MainActivity extends Activity implements Runnable {
                 Theme.set(MainActivity.this, theme);
                 runOnUiThread(MainActivity.this::applyChrome);
                 BatteryWidget.updateAll(MainActivity.this);
+            }
+
+            /** Vero se ora Android è in modalità scura (o il tema fisso è scuro): il Giornale sceglie da qui carta bianca o nera. */
+            @JavascriptInterface
+            public boolean isNight() {
+                return Theme.night(MainActivity.this);
             }
 
             /** Vero da Android 12: sotto, il tema Dinamico ripiega su chiaro o scuro di sistema (e la pagina lo scrive). */
@@ -291,7 +298,7 @@ public class MainActivity extends Activity implements Runnable {
                 runOnUiThread(() -> Installer.install(MainActivity.this));
             }
 
-            /** Apre la schermata di Android "Installa app sconosciute" per Battery. */
+            /** Apre la schermata di Android "Installa app sconosciute" per Voltly. */
             @JavascriptInterface
             public void openInstallSettings() {
                 runOnUiThread(() -> Installer.openSettings(MainActivity.this));
@@ -415,8 +422,9 @@ public class MainActivity extends Activity implements Runnable {
         super.onResume();
         resumed = true;
         applyChrome();
-        // Dinamico: se nel frattempo sono cambiati sfondo o tema di Android, la pagina rilegge i colori.
-        if (Theme.dynamic(this)) web.evaluateJavascript("window.themeChanged && themeChanged()", null);
+        // Automatico, Dinamico e Giornale seguono Android: se nel frattempo sono cambiati sfondo o tema di Android
+        // (anche con l'app in secondo piano), la pagina rilegge i colori da sola, senza ricaricarsi.
+        web.evaluateJavascript("window.themeChanged && themeChanged()", null);
         LiveService.sync(this);
         web.post(this);
         // Tornati da "Installa app sconosciute": se il permesso c'è e l'APK è già scaricato si può continuare senza riscaricare.
@@ -538,10 +546,23 @@ public class MainActivity extends Activity implements Runnable {
         });
     }
 
+    /**
+     * Il tema di Android è cambiato (chiaro o scuro) con l'app aperta: dichiarato configChanges="uiMode" nel manifest, quindi
+     * l'activity non viene ricreata e la pagina resta com'è (scheda, periodo del grafico, dati); si aggiornano solo i colori.
+     */
+    @Override
+    public void onConfigurationChanged(Configuration newConfig) {
+        super.onConfigurationChanged(newConfig);
+        applyChrome();
+        if (web != null) web.evaluateJavascript("window.themeChanged && themeChanged()", null);
+    }
+
     /** Colori di finestra, barre di sistema e sfondo della pagina secondo il tema scelto. */
     private void applyChrome() {
         boolean night = Theme.night(this);
         int bg = night ? Theme.BG_DARK : Theme.BG_LIGHT;
+        // Giornale: carta avorio o carta nera, secondo il chiaro o scuro di Android.
+        if (Theme.newspaper(this)) bg = night ? Theme.PAPER_DARK : Theme.PAPER_LIGHT;
         if (Theme.dynamic(this)) {
             // Dinamico: stesso sfondo della pagina; senza colori di sistema resta chiaro o scuro di Android (già impostato sopra).
             DynamicColors.Result r = dynamicColors();
