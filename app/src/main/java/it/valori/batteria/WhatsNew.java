@@ -32,6 +32,11 @@ final class WhatsNew {
 
     /** Dalla più recente alla più vecchia. */
     static final Entry[] ENTRIES = {
+            new Entry(31, "2.8.8",
+                    new String[]{
+                            "Widget: con l'opacità dello sfondo a 0% testi e icone diventano bianchi, in tema chiaro e scuro."},
+                    new String[]{
+                            "Widget: with the background opacity at 0%, text and icons turn white, in both light and dark themes."}),
             new Entry(30, "2.8.7",
                     new String[]{
                             "Nella scheda Limite, la card «Sostieni il progetto» ha ora quattro pulsanti: PayPal, Ko-fi, Telegram e TikTok."},

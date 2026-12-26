@@ -7,9 +7,9 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: Versione da pubblicare, uguale a versionName in app/build.gradle (per esempio 2.8.7)
+        description: Versione da pubblicare, uguale a versionName in app/build.gradle (per esempio 2.8.8)
         required: true
-        default: '2.8.7'
+        default: '2.8.8'
         type: string
 
 # Permessi minimi: contents per creare tag e Release, actions per scaricare l'artefatto.
@@ -33,7 +33,7 @@ jobs:
       - name: Controlla la versione e che tag e Release non esistano già
         run: |
           if ! [[ "$VERSION" =~ ^[0-9]+(\.[0-9]+)+$ ]]; then
-            echo "::error::La versione \"$VERSION\" non è valida: usa solo numeri separati da punti, per esempio 2.8.7."
+            echo "::error::La versione \"$VERSION\" non è valida: usa solo numeri separati da punti, per esempio 2.8.8."
             exit 1
           fi
           TAG="v$VERSION"
@@ -132,10 +132,10 @@ jobs:
           Voltly: free and open source battery app for Android.
 
           ## What's new in $VERSION
-          - The "Support the project" card in the Limit tab now has four buttons: PayPal, Ko-fi, Telegram and TikTok. They follow your theme (light, dark, AMOLED, Dynamic, Newspaper).
+          - Widget: with the background opacity at 0%, text and icons turn white, in both light and dark themes. Above 0% nothing changes.
 
           ## Novità della $VERSION
-          - La card «Sostieni il progetto» nella scheda Limite ha ora quattro pulsanti: PayPal, Ko-fi, Telegram e TikTok. Seguono il tema (chiaro, scuro, AMOLED, Dinamico, Giornale).
+          - Widget: con l'opacità dello sfondo a 0% testi e icone diventano bianchi, in tema chiaro e scuro. Sopra lo 0% non cambia niente.
 
           ## Features
           - Charge limit on Samsung phones with Shizuku: choose a level from 50% to 100% and charging really stops there

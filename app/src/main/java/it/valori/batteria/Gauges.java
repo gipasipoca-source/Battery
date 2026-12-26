@@ -16,12 +16,15 @@ final class Gauges {
     private Gauges() {
     }
 
-    /** Un arco (solo batteria) oppure due affiancati (batteria e temperatura). */
-    static Bitmap render(int level, boolean charging, float tempC, boolean night, boolean dual) {
+    /**
+     * Un arco (solo batteria) oppure due affiancati (batteria e temperatura).
+     * Con white (opacità dello sfondo a 0%) icona e numero sono bianchi #FFFFFF e la traccia è bianca tenue, in ogni tema.
+     */
+    static Bitmap render(int level, boolean charging, float tempC, boolean night, boolean dual, boolean white) {
         Bitmap bmp = Bitmap.createBitmap((int) (dual ? CELL * 2 : CELL), (int) CELL, Bitmap.Config.ARGB_8888);
         Canvas c = new Canvas(bmp);
-        int ink = night ? 0xFFFAFAFF : 0xFF0B0B0D;
-        int track = night ? 0x40FFFFFF : 0x24000000;
+        int ink = white ? WidgetInk.WHITE : night ? 0xFFFAFAFF : 0xFF0B0B0D;
+        int track = night || white ? 0x40FFFFFF : 0x24000000;
 
         boolean low = level <= 20;
         gauge(c, 0, ink, track, level / 100f, low ? 0xFFFFA070 : 0xFF8BE05A, low ? 0xFFE5432C : 0xFF1FC85A,

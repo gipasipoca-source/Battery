@@ -1,6 +1,9 @@
 # Pubblicare Voltly su Google Play
 
-Versione del progetto: 2.8.7 (versionCode 30). In questo progetto non c'è nessuna chiave né password.
+Versione del progetto: 2.8.8 (versionCode 31). In questo progetto non c'è nessuna chiave né password.
+
+## Novità della 2.8.8
+- Widget: con l'opacità dello sfondo a **0%** testi e icone sono bianchi `#FFFFFF` (testi secondari bianco con alfa 0,85), in tema chiaro e scuro; anche gli archi del widget piccolo e le icone dei dispositivi collegati. Sopra lo 0% i colori restano quelli del tema. L'opacità vale solo per il colore dello sfondo, mai per il contenuto. Regola in `WidgetInk.java`.
 
 ## Novità della 2.8.7
 - Card **Sostieni il progetto** (scheda Limite) rifatta: quattro pulsanti in griglia 2x2, della stessa misura. PayPal e Ko-fi pieni (colore primario del tema), Telegram e TikTok solo bordo. Colori sempre del tema (chiaro, scuro, AMOLED, Dinamico, Giornale), testo sempre leggibile. I quattro indirizzi stanno in `SupportLinks.java`; la pagina manda solo l'id e Java apre il link con `ACTION_VIEW` (senza errori se nessuna app lo apre).

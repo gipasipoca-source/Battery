@@ -101,6 +101,8 @@ public class BatteryWidget extends AppWidgetProvider {
     private static final class Info {
         int level, alpha;
         boolean night, charging, manual, amoled;
+        /** Opacità dello sfondo a 0%: testi e icone bianchi (vedi WidgetInk). */
+        boolean white;
         float tempC = Float.NaN;
         String state = "", line = "";
         String temp = "–", limit = "–", cycles = "–", health = "–";
@@ -144,6 +146,7 @@ public class BatteryWidget extends AppWidgetProvider {
         // Opacità 0–100 → alfa 1–254 (One UI sfoca solo in questo intervallo); a 0% lo sfondo sparisce del tutto.
         int opacity = prefs.getInt("opacity", DEFAULT_OPACITY);
         i.alpha = opacity <= 0 ? 0 : 1 + Math.round(opacity * 253 / 100f);
+        i.white = WidgetInk.white(opacity);
         // Tema scelto nell'app; "automatico" e "dinamico" seguono Android.
         i.manual = Theme.manual(context);
         i.night = Theme.night(context);
@@ -187,13 +190,15 @@ public class BatteryWidget extends AppWidgetProvider {
         return v;
     }
 
-    /** Con il tema scelto a mano i colori dei testi si impostano qui; in automatico lo fanno le risorse. */
+    /**
+     * Con il tema scelto a mano i colori dei testi si impostano qui; in automatico lo fanno le risorse.
+     * Con l'opacità dello sfondo a 0% i testi sono sempre bianchi (principali #FFFFFF, secondari alfa 0,85), in ogni tema.
+     */
     private static void ink(RemoteViews v, Info i, int[] text, int[] muted, boolean bar) {
-        if (!i.manual) return;
-        int t = i.night ? 0xFFFAFAFF : 0xFF0B0B0D, m = i.night ? 0xFFC2C2CB : 0xFF4E4E57;
-        for (int id : text) v.setTextColor(id, t);
-        for (int id : muted) v.setTextColor(id, m);
-        if (bar && Build.VERSION.SDK_INT >= 31) {
+        int t = WidgetInk.text(i.white, i.manual, i.night), m = WidgetInk.muted(i.white, i.manual, i.night);
+        if (t != 0) for (int id : text) v.setTextColor(id, t);
+        if (m != 0) for (int id : muted) v.setTextColor(id, m);
+        if (i.manual && bar && Build.VERSION.SDK_INT >= 31) {
             v.setColorStateList(R.id.w_bar, "setProgressTintList",
                     android.content.res.ColorStateList.valueOf(i.night ? 0xFF3DDC84 : 0xFF179A58));
         }
@@ -212,7 +217,7 @@ public class BatteryWidget extends AppWidgetProvider {
 
     private static RemoteViews mini(Context context, Info i, boolean dual) {
         RemoteViews v = base(context, i, R.layout.widget_battery_mini);
-        Bitmap art = Gauges.render(i.level, i.charging, i.tempC, i.night, dual);
+        Bitmap art = Gauges.render(i.level, i.charging, i.tempC, i.night, dual, i.white);
         v.setImageViewBitmap(R.id.w_gauge, art);
         v.setContentDescription(R.id.w_gauge, Lang.s(context, R.string.battery_2) + i.level + "%"
                 + (dual && !Float.isNaN(i.tempC) ? Lang.s(context, R.string.temperature) + Math.round(i.tempC)
@@ -290,8 +295,10 @@ public class BatteryWidget extends AppWidgetProvider {
             v.setImageViewResource(rows[k][1], d.kind == Devices.WATCH ? R.drawable.ic_dev_watch
                     : d.kind == Devices.AUDIO ? R.drawable.ic_dev_audio : R.drawable.ic_dev_bt);
             v.setTextViewText(rows[k][2], d.level + "%");
-            // L'icona prende il colore dei testi secondari, anche con il tema scelto a mano.
-            if (Build.VERSION.SDK_INT >= 31 && !i.manual) {
+            // L'icona prende il colore dei testi secondari, anche con il tema scelto a mano; con l'opacità a 0% è bianca.
+            if (i.white) {
+                v.setInt(rows[k][1], "setColorFilter", WidgetInk.icon(true));
+            } else if (Build.VERSION.SDK_INT >= 31 && !i.manual) {
                 v.setColorInt(rows[k][1], "setColorFilter", light, dark);
             } else {
                 v.setInt(rows[k][1], "setColorFilter", i.night ? dark : light);
