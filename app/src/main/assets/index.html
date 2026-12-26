@@ -134,11 +134,18 @@ nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stro
 #updGet:not([hidden])+#updCheck{background:var(--track);color:var(--text)}
 /* Card "Sostieni il progetto": staccata dal limite di carica, con il suo colore */
 .don{margin-top:26px;text-align:center}
-.don .ic{display:flex;align-items:center;justify-content:center;width:54px;height:54px;margin:0 auto 12px;border-radius:50%;background:rgba(214,51,108,.15);color:#d6336c}
-.don .ic svg{width:27px;height:27px;fill:currentColor}
+.don .ic{position:relative;display:flex;align-items:center;justify-content:center;width:54px;height:54px;margin:0 auto 12px;border-radius:50%;color:var(--accent)}
+.don .ic::before{content:'';position:absolute;top:0;right:0;bottom:0;left:0;border-radius:50%;background:currentColor;opacity:.15}
+.don .ic svg{position:relative;width:27px;height:27px;fill:currentColor}
 .don h3{font-size:18px;font-weight:700}
 .don p{margin-top:8px;font-size:14px}
-.don .btn{background:#d6336c;margin-top:16px}
+/* Quattro pulsanti 2x2, stessa misura: due pieni (colore primario del tema) e due solo bordo. Colori solo dal tema; --onbtn e --obtn li regola fitDonate() se serve per la leggibilità */
+.don .dgrid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:16px}
+.don .dbtn{display:block;box-sizing:border-box;min-width:0;width:100%;height:52px;padding:0 8px;border:2px solid var(--accent);border-radius:26px;font:700 16px system-ui,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;-webkit-tap-highlight-color:transparent}
+.don .dbtn.fill{background:var(--accent);color:var(--onbtn,var(--onacc))}
+.don .dbtn.line{background:transparent;color:var(--obtn,var(--accent))}
+.don .dbtn:active{opacity:.6}
+.don .dbtn:focus-visible{outline:2px solid var(--text);outline-offset:2px}
 /* Aggiornamenti */
 #updStatus{margin-top:10px;font-size:15px;font-weight:600}
 #updStatus[hidden]{display:none}
@@ -201,9 +208,6 @@ nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stro
 :root[data-theme=newspaper] #title::after{content:'';box-sizing:border-box;position:absolute;left:24px;right:24px;top:100%;margin-top:8px;height:5px;border-top:1px solid var(--text);border-bottom:1px solid var(--text)}
 /* Voce lunga: da sola su una riga */
 #themeSeg button[data-t=newspaper]{flex:1 1 100%}
-/* Card di donazione senza rosa */
-:root[data-theme=newspaper] .don .ic{background:var(--sel);color:var(--accent)}
-:root[data-theme=newspaper] .don .btn{background:var(--accent)}
 /* Grafico: griglia tratteggiata leggera e riempimento leggero sotto le linee */
 .cf0,.cf1{fill:none;stroke:none}
 :root[data-theme=newspaper] .gl{stroke-dasharray:2 4;opacity:.7}
@@ -241,7 +245,12 @@ nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stro
     <div class="ic"><svg viewBox="0 0 24 24"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg></div>
     <h3 data-i18n="support_the_project">Sostieni il progetto</h3>
     <p data-i18n="support_text">Voltly è gratuita, senza pubblicità e senza tracciamento. Se la trovi utile, puoi sostenere lo sviluppo con una piccola donazione.</p>
-    <button class="btn" id="donateBtn" data-i18n="donate_with_paypal">Dona con PayPal</button>
+    <div class="dgrid" id="donLinks">
+      <button type="button" class="dbtn fill" data-link="paypal">PayPal</button>
+      <button type="button" class="dbtn fill" data-link="kofi">Ko-fi</button>
+      <button type="button" class="dbtn line" data-link="telegram">Telegram</button>
+      <button type="button" class="dbtn line" data-link="tiktok">TikTok</button>
+    </div>
   </div>
 </section>
 
@@ -1047,6 +1056,7 @@ window.showDevice = function(o){
   function apply(t){
     cur = t;
     applyTheme(t);
+    if (window.fitDonate) fitDonate();
     [].forEach.call(seg.querySelectorAll('button'), function(b){ b.classList.toggle('on', b.dataset.t === t); });
   }
   [].forEach.call(seg.querySelectorAll('button'), function(b){
@@ -1066,14 +1076,50 @@ window.showDevice = function(o){
       if (n === mq) delete document.documentElement.dataset.theme;
       else document.documentElement.dataset.theme = n ? 'dark' : 'light';
     }
+    if (window.fitDonate) fitDonate();
   };
   apply(cur);
 })();
 
-// ---- Donazione: il tocco apre il browser; l'indirizzo lo sceglie Java
-el('donateBtn').onclick = function(){
-  try { if (window.app && window.app.openDonate) window.app.openDonate(); } catch (x) {}
+// ---- Sostieni il progetto: il tocco apre il browser; l'indirizzo lo sceglie Java (SupportLinks), la pagina manda solo l'id
+[].forEach.call(document.querySelectorAll('#donLinks [data-link]'), function(b){
+  b.onclick = function(){
+    try { if (window.app && window.app.openSupport) window.app.openSupport(b.dataset.link); } catch (x) {}
+  };
+});
+// Colori dei pulsanti: sempre del tema (accento, sfondo, testo). Il testo dei pieni e dei bordati deve restare leggibile (almeno 4,5:1):
+// se la coppia di default del tema (testo su accento, accento su scheda) non basta, si sceglie tra i colori dello stesso tema quello che si legge meglio.
+window.fitDonate = function(){
+  var root = document.documentElement, cs = getComputedStyle(root);
+  function rgb(n){
+    var s = (cs.getPropertyValue(n) || '').trim(), m;
+    if ((m = /^#([0-9a-f]{3})$/i.exec(s))) return [0, 1, 2].map(function(i){ return parseInt(m[1][i] + m[1][i], 16); });
+    if ((m = /^#([0-9a-f]{6})$/i.exec(s))) return [0, 2, 4].map(function(i){ return parseInt(m[1].substr(i, 2), 16); });
+    if ((m = /^rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)/.exec(s))) return [+m[1], +m[2], +m[3]];
+    return null;
+  }
+  function lum(c){
+    var l = c.map(function(v){ v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); });
+    return 0.2126 * l[0] + 0.7152 * l[1] + 0.0722 * l[2];
+  }
+  function ratio(a, b){ var x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); }
+  function best(bg, names, prop){
+    var win = null, top = 0, first = rgb(names[0]);
+    if (first && ratio(first, bg) >= 4.5) { root.style.removeProperty(prop); return; }
+    names.forEach(function(n){ var c = rgb(n); if (c && ratio(c, bg) > top) { top = ratio(c, bg); win = n; } });
+    if (win) root.style.setProperty(prop, 'var(' + win + ')'); else root.style.removeProperty(prop);
+  }
+  var accent = rgb('--accent'), card = rgb('--card');
+  if (!accent || !card) { root.style.removeProperty('--onbtn'); root.style.removeProperty('--obtn'); return; }
+  best(accent, ['--onacc', '--bg', '--text', '--card'], '--onbtn');
+  best(card, ['--accent', '--text'], '--obtn');
 };
+fitDonate();
+try {
+  var dmq = window.matchMedia && matchMedia('(prefers-color-scheme: dark)');
+  if (dmq && dmq.addEventListener) dmq.addEventListener('change', fitDonate);
+  else if (dmq && dmq.addListener) dmq.addListener(fitDonate);
+} catch (x) {}
 
 // ---- Aggiornamenti e novità: stato e azioni passano da Java (UpdateFlow, Installer); qui solo la presentazione.
 // Due finestre (novità, aggiornamento) e, in alto sopra le schede, due promemoria (novità non lette, aggiornamento rimandato).

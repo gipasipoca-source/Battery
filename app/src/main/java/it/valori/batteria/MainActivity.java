@@ -62,7 +62,6 @@ public class MainActivity extends Activity implements Runnable {
     private volatile boolean loadingDevice;
     // Il controllo aggiornamenti ha un thread suo: la rete non deve rallentare le letture della batteria.
     private final ExecutorService updater = Executors.newSingleThreadExecutor();
-    private static final String DONATE = "https://www.paypal.me/SimonePola92";
 
     private final ServiceConnection connection = new ServiceConnection() {
         @Override
@@ -254,10 +253,11 @@ public class MainActivity extends Activity implements Runnable {
                 return r == null ? "" : r.json();
             }
 
-            /** Donazione: apre nel browser un indirizzo fisso (non è la pagina a scegliere dove andare). */
+            /** Card "Sostieni il progetto": apre nel browser uno dei quattro indirizzi fissi (SupportLinks); un id sconosciuto non fa niente. */
             @JavascriptInterface
-            public void openDonate() {
-                openLink(DONATE);
+            public void openSupport(String id) {
+                String url = SupportLinks.url(id);
+                if (url != null) openLink(url);
             }
 
             // ---- Aggiornamenti e novità (Dettagli > Aggiornamenti, finestre e promemoria in alto)
@@ -534,7 +534,7 @@ public class MainActivity extends Activity implements Runnable {
     };
     private volatile boolean resumed;
 
-    /** Apre un indirizzo nel browser. Se non c'è un browser (o non può aprirlo) non succede niente. */
+    /** Apre un indirizzo con ACTION_VIEW. Se non c'è nessuna app che lo apre (o non può) non succede niente e l'app non si chiude. */
     private void openLink(String url) {
         runOnUiThread(() -> {
             try {

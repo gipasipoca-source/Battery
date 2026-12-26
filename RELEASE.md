@@ -1,6 +1,9 @@
 # Pubblicare Voltly su Google Play
 
-Versione del progetto: 2.8.6 (versionCode 29). In questo progetto non c'è nessuna chiave né password.
+Versione del progetto: 2.8.7 (versionCode 30). In questo progetto non c'è nessuna chiave né password.
+
+## Novità della 2.8.7
+- Card **Sostieni il progetto** (scheda Limite) rifatta: quattro pulsanti in griglia 2x2, della stessa misura. PayPal e Ko-fi pieni (colore primario del tema), Telegram e TikTok solo bordo. Colori sempre del tema (chiaro, scuro, AMOLED, Dinamico, Giornale), testo sempre leggibile. I quattro indirizzi stanno in `SupportLinks.java`; la pagina manda solo l'id e Java apre il link con `ACTION_VIEW` (senza errori se nessuna app lo apre).
 
 ## Novità della 2.8.6
 - Nuovo nome visibile dell'app: **Voltly** (launcher, titolo in app, finestre). Restano `applicationId` `it.valori.batteria`, firma, URL del repository, nomi dei workflow e nome dell'APK `Battery-X.Y.Z.apk`: il cambio è solo di facciata e gli aggiornamenti sopra la versione precedente funzionano come prima.

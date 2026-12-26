@@ -1,6 +1,6 @@
 # Checklist di rilascio
 
-Si spunta in ordine, a ogni versione (qui `X.Y.Z` è la nuova versione, per esempio `2.8.6`). Non si pubblica niente finché non lo decide chi sta rilasciando.
+Si spunta in ordine, a ogni versione (qui `X.Y.Z` è la nuova versione, per esempio `2.8.7`). Non si pubblica niente finché non lo decide chi sta rilasciando.
 
 ## 1. Versione
 - [ ] `app/build.gradle`: `versionName 'X.Y.Z'` e `versionCode` aumentato di 1 rispetto alla versione pubblicata.
@@ -25,7 +25,7 @@ Si spunta in ordine, a ogni versione (qui `X.Y.Z` è la nuova versione, per esem
 ## 5. Test della pagina (Playwright)
 - [ ] Pagina con i temi (chiaro, scuro, Amoled, dinamico con colori di prova chiari e scuri, Giornale chiaro e scuro) in italiano e in inglese: zero errori JavaScript, nessuna chiave mancante, nessun testo tagliato, contrasto leggibile.
 - [ ] Riga di stato in tutti gli stati di carica, in italiano e in inglese (a batteria: solo «In scarica» / «Discharging», mai «None»).
-- [ ] Scheda Limite (card PayPal) e Dettagli (Aggiornamenti) in tutti i temi.
+- [ ] Scheda Limite (card «Sostieni il progetto», quattro pulsanti PayPal, Ko-fi, Telegram, TikTok) e Dettagli (Aggiornamenti) in tutti i temi: testo leggibile sui pulsanti pieni e sui bordati; ogni pulsante apre il suo link.
 - [ ] Regressione completa: tutti i test passano, nessuno saltato.
 - [ ] Si guardano gli screenshot, non ci si fida solo dei numeri.
 - [ ] Se si tocca la logica Java che non dipende da Android (per esempio `UpdateRules`, `UpdateFlow`, `ReleaseNotes`, `WhatsNew`, `ApkDownloader`, `DynamicColors`): prova con un programma Java a parte, fuori dal repository (`javac` sui soli file puri, con un piccolo server HTTP locale per `ApkDownloader`).
@@ -51,7 +51,7 @@ Solo quando chi rilascia dà il via.
 
 ## 9. Aggiornamenti e novità in app
 Non si creano Release o tag finti per provarlo. Si prova con le versioni vere:
-- [ ] Con la versione **precedente** installata sul telefono (per esempio la 2.8.5 quando si rilascia la 2.8.6): Dettagli, Aggiornamenti, «Cerca aggiornamenti» deve dire «Aggiornamento disponibile: X.Y.Z» con il pulsante «Installa».
+- [ ] Con la versione **precedente** installata sul telefono (per esempio la 2.8.6 quando si rilascia la 2.8.7): Dettagli, Aggiornamenti, «Cerca aggiornamenti» deve dire «Aggiornamento disponibile: X.Y.Z» con il pulsante «Installa».
 - [ ] Il controllo automatico (acceso di default) alla riapertura dell'app, al massimo una volta all'ora (15 minuti per riprovare dopo un errore): finestra con le novità della Release e i pulsanti «Scarica e installa» e «Più tardi». Dopo «Più tardi» niente finestra per 24 ore per quella versione, ma in alto resta il promemoria «Installa» e in Dettagli «Aggiornamento disponibile».
 - [ ] «Scarica e installa»: percentuale, «Annulla», «Riprova» (per esempio con la rete spenta), poi il programma di installazione di Android; la prima volta anche il permesso «Installa app sconosciute» e, tornati nell'app, si continua senza riscaricare.
 - [ ] Installata la nuova versione: «L'app è aggiornata» e, al primo avvio, la finestra delle novità (chi salta più versioni le vede tutte, dalla più recente). Si segna letta solo con «Ho capito»; chiusa in altro modo resta il promemoria «Leggi» in alto; il pulsante «Novità di questa versione» in Dettagli la riapre. Su una prima installazione la finestra non compare.

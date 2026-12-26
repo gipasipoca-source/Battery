@@ -32,6 +32,11 @@ final class WhatsNew {
 
     /** Dalla più recente alla più vecchia. */
     static final Entry[] ENTRIES = {
+            new Entry(30, "2.8.7",
+                    new String[]{
+                            "Nella scheda Limite, la card «Sostieni il progetto» ha ora quattro pulsanti: PayPal, Ko-fi, Telegram e TikTok."},
+                    new String[]{
+                            "In the Limit tab, the \"Support the project\" card now has four buttons: PayPal, Ko-fi, Telegram and TikTok."}),
             new Entry(29, "2.8.6",
                     new String[]{
                             "Voltly è il nuovo nome dell'app.",

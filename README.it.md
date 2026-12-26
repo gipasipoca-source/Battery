@@ -2,6 +2,9 @@
 
 Voltly è un'app Android (10 o successivo) che mostra i valori della batteria. Per pubblicarla su Google Play vedi `RELEASE.md`.
 
+## Novità della 2.8.7
+- La card «Sostieni il progetto» nella scheda Limite ha ora quattro pulsanti: PayPal, Ko-fi, Telegram e TikTok. Seguono il tema.
+
 ## Novità della 2.8.6
 - Voltly è il nuovo nome dell'app.
 - Nuovo tema **Giornale**: carta avorio e inchiostro nero di giorno, carta nera e inchiostro crema di notte. Segue automaticamente il tema del dispositivo.

@@ -199,8 +199,7 @@ var I18N = {
     dl_err_signature: "La firma dell'aggiornamento non corrisponde a quella dell'app installata.",
     dl_err_other: "Qualcosa è andato storto.",
     support_the_project: "Sostieni il progetto",
-    support_text: "Voltly è gratuita, senza pubblicità e senza tracciamento. Se la trovi utile, puoi sostenere lo sviluppo con una piccola donazione.",
-    donate_with_paypal: "Dona con PayPal"
+    support_text: "Voltly è gratuita, senza pubblicità e senza tracciamento. Se la trovi utile, puoi sostenere lo sviluppo con una piccola donazione."
 
   },
   en: {
@@ -390,8 +389,7 @@ var I18N = {
     dl_err_signature: "The update's signature doesn't match the installed app.",
     dl_err_other: "Something went wrong.",
     support_the_project: "Support the project",
-    support_text: "Voltly is free, with no ads and no tracking. If you find it useful, you can support development with a small donation.",
-    donate_with_paypal: "Donate with PayPal"
+    support_text: "Voltly is free, with no ads and no tracking. If you find it useful, you can support development with a small donation."
   }
 };
 
