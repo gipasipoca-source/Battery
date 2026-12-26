@@ -168,6 +168,8 @@ public class WidgetSettingsActivity extends Activity {
                     if (v != value) {
                         value = v;
                         invalidate();
+                        // Solo quando il dito cambia davvero il valore: un tick, più marcato a 0%, 50% e 100%.
+                        SliderHaptics.perform(this, v, 0, 100, true);
                         if (listener != null) listener.onValue(v);
                     }
                     return true;

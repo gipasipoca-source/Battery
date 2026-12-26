@@ -32,6 +32,11 @@ final class WhatsNew {
 
     /** Dalla più recente alla più vecchia. */
     static final Entry[] ENTRIES = {
+            new Entry(32, "2.8.9",
+                    new String[]{
+                            "Tutti gli slider danno ora un lieve feedback aptico a ogni valore, più marcato a 0%, 50% e 100%."},
+                    new String[]{
+                            "All sliders now give a light haptic tick on every value, a bit stronger at 0%, 50% and 100%."}),
             new Entry(31, "2.8.8",
                     new String[]{
                             "Widget: con l'opacità dello sfondo a 0% testi e icone diventano bianchi, in tema chiaro e scuro."},

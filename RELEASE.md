@@ -1,6 +1,9 @@
 # Pubblicare Voltly su Google Play
 
-Versione del progetto: 2.8.8 (versionCode 31). In questo progetto non c'è nessuna chiave né password.
+Versione del progetto: 2.8.9 (versionCode 32). In questo progetto non c'è nessuna chiave né password.
+
+## Novità della 2.8.9
+- Feedback aptico su **tutti** gli slider (limite di carica e opacità del widget nella pagina, cursore a pillola delle impostazioni del widget a pressione lunga): un tick di sistema leggero (`CLOCK_TICK`) a ogni valore cambiato dall'utente, un po' più forte (`CONTEXT_CLICK`) a 0%, 50% e 100% (inizio, metà e fine per uno slider senza percentuale). Niente da fermo, all'apertura o quando il valore cambia da solo; segue l'impostazione di sistema del feedback al tocco. Regola in `SliderHaptics.java`; la pagina chiede il tick solo sull'evento `input` (`sliderHaptic` nel ponte). Grafica, valori, range e funzionamento degli slider invariati. L'app non usa Compose: niente `LocalHapticFeedback`, si usa `View.performHapticFeedback`.
 
 ## Novità della 2.8.8
 - Widget: con l'opacità dello sfondo a **0%** testi e icone sono bianchi `#FFFFFF` (testi secondari bianco con alfa 0,85), in tema chiaro e scuro; anche gli archi del widget piccolo e le icone dei dispositivi collegati. Sopra lo 0% i colori restano quelli del tema. L'opacità vale solo per il colore dello sfondo, mai per il contenuto. Regola in `WidgetInk.java`.

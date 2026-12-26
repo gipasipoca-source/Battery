@@ -253,6 +253,15 @@ public class MainActivity extends Activity implements Runnable {
                 return r == null ? "" : r.json();
             }
 
+            /**
+             * Feedback aptico di uno slider della pagina: la pagina lo chiede solo quando è l'utente a cambiare il valore.
+             * Tick leggero, un po' più forte a 0, 50 e 100 (SliderHaptics); non cambia niente negli slider.
+             */
+            @JavascriptInterface
+            public void sliderHaptic(int value, int min, int max, boolean percent) {
+                runOnUiThread(() -> SliderHaptics.perform(web, value, min, max, percent));
+            }
+
             /** Card "Sostieni il progetto": apre nel browser uno dei quattro indirizzi fissi (SupportLinks); un id sconosciuto non fa niente. */
             @JavascriptInterface
             public void openSupport(String id) {

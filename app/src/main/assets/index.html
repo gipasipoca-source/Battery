@@ -423,6 +423,21 @@ tabs.forEach(function(b){ b.onclick = function(){ openTab(b, 0); }; });
   window.addEventListener('resize', layout);
   layout();
 })();
+// ---- Feedback aptico degli slider: un tick leggero per ogni valore cambiato dall'utente, un po' più forte a 0, 50 e 100 (lo sceglie Java).
+// Si ascolta solo l'evento 'input', che arriva dall'utente: niente alla riapertura, da fermo o quando la pagina cambia il valore da sola.
+function sliderHaptic(inp){
+  var last = Number(inp.value);
+  function base(){ last = Number(inp.value); }
+  ['pointerdown', 'touchstart', 'keydown'].forEach(function(n){ inp.addEventListener(n, base, {passive: true}); });
+  inp.addEventListener('input', function(){
+    var v = Number(inp.value);
+    if (v === last) return;
+    last = v;
+    try { if (window.app && window.app.sliderHaptic) window.app.sliderHaptic(v, Number(inp.min), Number(inp.max), true); } catch (x) {}
+  });
+}
+sliderHaptic(el('slider'));
+sliderHaptic(el('wOpa'));
 el('slider').oninput = function(){ touched = true; failed = false; drawLimit(); };
 el('apply').onclick = function(){
   if (!window.app || !lastD) return;

@@ -2,6 +2,9 @@
 
 Voltly è un'app Android (10 o successivo) che mostra i valori della batteria. Per pubblicarla su Google Play vedi `RELEASE.md`.
 
+## Novità della 2.8.9
+- Tutti gli slider danno ora un lieve feedback aptico a ogni valore, più marcato a 0%, 50% e 100%.
+
 ## Novità della 2.8.8
 - Widget: con l'opacità dello sfondo a 0% testi e icone diventano bianchi, in tema chiaro e scuro.
 

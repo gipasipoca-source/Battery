@@ -7,9 +7,9 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: Versione da pubblicare, uguale a versionName in app/build.gradle (per esempio 2.8.8)
+        description: Versione da pubblicare, uguale a versionName in app/build.gradle (per esempio 2.8.9)
         required: true
-        default: '2.8.8'
+        default: '2.8.9'
         type: string
 
 # Permessi minimi: contents per creare tag e Release, actions per scaricare l'artefatto.
@@ -33,7 +33,7 @@ jobs:
       - name: Controlla la versione e che tag e Release non esistano già
         run: |
           if ! [[ "$VERSION" =~ ^[0-9]+(\.[0-9]+)+$ ]]; then
-            echo "::error::La versione \"$VERSION\" non è valida: usa solo numeri separati da punti, per esempio 2.8.8."
+            echo "::error::La versione \"$VERSION\" non è valida: usa solo numeri separati da punti, per esempio 2.8.9."
             exit 1
           fi
           TAG="v$VERSION"
@@ -132,10 +132,10 @@ jobs:
           Voltly: free and open source battery app for Android.
 
           ## What's new in $VERSION
-          - Widget: with the background opacity at 0%, text and icons turn white, in both light and dark themes. Above 0% nothing changes.
+          - All sliders now give a light haptic tick on every value you change by dragging, a bit stronger at 0%, 50% and 100%. Nothing else changes in the sliders.
 
           ## Novità della $VERSION
-          - Widget: con l'opacità dello sfondo a 0% testi e icone diventano bianchi, in tema chiaro e scuro. Sopra lo 0% non cambia niente.
+          - Tutti gli slider danno ora un lieve feedback aptico a ogni valore che cambi trascinando, più marcato a 0%, 50% e 100%. Il resto degli slider non cambia.
 
           ## Features
           - Charge limit on Samsung phones with Shizuku: choose a level from 50% to 100% and charging really stops there

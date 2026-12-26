@@ -1,6 +1,6 @@
 # Checklist di rilascio
 
-Si spunta in ordine, a ogni versione (qui `X.Y.Z` è la nuova versione, per esempio `2.8.8`). Non si pubblica niente finché non lo decide chi sta rilasciando.
+Si spunta in ordine, a ogni versione (qui `X.Y.Z` è la nuova versione, per esempio `2.8.9`). Non si pubblica niente finché non lo decide chi sta rilasciando.
 
 ## 1. Versione
 - [ ] `app/build.gradle`: `versionName 'X.Y.Z'` e `versionCode` aumentato di 1 rispetto alla versione pubblicata.
@@ -30,6 +30,7 @@ Si spunta in ordine, a ogni versione (qui `X.Y.Z` è la nuova versione, per esem
 - [ ] Si guardano gli screenshot, non ci si fida solo dei numeri.
 - [ ] Se si tocca la logica Java che non dipende da Android (per esempio `UpdateRules`, `UpdateFlow`, `ReleaseNotes`, `WhatsNew`, `ApkDownloader`, `DynamicColors`): prova con un programma Java a parte, fuori dal repository (`javac` sui soli file puri, con un piccolo server HTTP locale per `ApkDownloader`).
 - [ ] Widget (si prova sul telefono): con l'opacità dello sfondo a 0% testi e icone sono bianchi (secondari con alfa 0,85) in tema chiaro e scuro e in tutte le misure, compresi archi del widget piccolo e icone dei dispositivi; da 1% in su i colori sono quelli del tema, come prima; l'opacità cambia solo lo sfondo. La regola dei colori sta in `WidgetInk` (prova Java a parte).
+- [ ] Slider (limite di carica, opacità del widget in Dettagli, cursore a pillola delle impostazioni del widget): un tick per ogni valore cambiato col dito, un po' più forte a 0%, 50% e 100%; niente da fermo, all'apertura o per cambi automatici (prova t35 sulla pagina; sul telefono si sente solo con il feedback al tocco acceso). Ogni nuovo slider deve usare `SliderHaptics`.
 - [ ] Finestre e promemoria (novità, aggiornamento, download, errori) con tutti i temi, in italiano e in inglese, tastiera e `inert` sulla pagina sotto la finestra, tasto Indietro che chiude la finestra.
 
 ## 6. Compilazione su ramo temporaneo
@@ -52,7 +53,7 @@ Solo quando chi rilascia dà il via.
 
 ## 9. Aggiornamenti e novità in app
 Non si creano Release o tag finti per provarlo. Si prova con le versioni vere:
-- [ ] Con la versione **precedente** installata sul telefono (per esempio la 2.8.7 quando si rilascia la 2.8.8): Dettagli, Aggiornamenti, «Cerca aggiornamenti» deve dire «Aggiornamento disponibile: X.Y.Z» con il pulsante «Installa».
+- [ ] Con la versione **precedente** installata sul telefono (per esempio la 2.8.8 quando si rilascia la 2.8.9): Dettagli, Aggiornamenti, «Cerca aggiornamenti» deve dire «Aggiornamento disponibile: X.Y.Z» con il pulsante «Installa».
 - [ ] Il controllo automatico (acceso di default) alla riapertura dell'app, al massimo una volta all'ora (15 minuti per riprovare dopo un errore): finestra con le novità della Release e i pulsanti «Scarica e installa» e «Più tardi». Dopo «Più tardi» niente finestra per 24 ore per quella versione, ma in alto resta il promemoria «Installa» e in Dettagli «Aggiornamento disponibile».
 - [ ] «Scarica e installa»: percentuale, «Annulla», «Riprova» (per esempio con la rete spenta), poi il programma di installazione di Android; la prima volta anche il permesso «Installa app sconosciute» e, tornati nell'app, si continua senza riscaricare.
 - [ ] Installata la nuova versione: «L'app è aggiornata» e, al primo avvio, la finestra delle novità (chi salta più versioni le vede tutte, dalla più recente). Si segna letta solo con «Ho capito»; chiusa in altro modo resta il promemoria «Leggi» in alto; il pulsante «Novità di questa versione» in Dettagli la riapre. Su una prima installazione la finestra non compare.
